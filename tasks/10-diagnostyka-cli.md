@@ -25,7 +25,7 @@ więc wiek pliku musi być widoczny. D1: login domyślnie włączony, co grozi o
 - `src/Cli/Command.php`:
   - `WP_CLI::add_command('geob', Command::class)` pod `defined('WP_CLI')`.
   - `status` — tabela: enabled, mode, liczba krajów, obszary włączone, fail_mode,
-    ścieżka bazy + wiek + `isFresh`, `vendor` obecny, liczba wpisów w logu.
+    bypass botów, ścieżka bazy + wiek + `isFresh`, `vendor` obecny, liczba wpisów w logu.
   - `lookup <ip>` — kraj z `MaxMindResolver` lub powód błędu; ostrzeżenie gdy IP prywatne.
   - `db-check` — walidacja ścieżki (poza uploads?), istnienie, czytelność, wiek, testowy
     odczyt dla `8.8.8.8`; kod wyjścia 1 przy problemie (do monitoringu).

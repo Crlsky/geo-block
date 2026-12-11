@@ -35,6 +35,8 @@ potrzebna wyszukiwarka po stronie JS (bez zewnętrznych bibliotek).
   - `areas.login` włączone i `trusted_ips` puste → żółte ostrzeżenie „personel z zagranicy
     nie zaloguje się; dodaj zaufane IP”.
   - `mode=allow` + pusta lista krajów → czerwone ostrzeżenie „wszyscy zostaną zablokowani”.
+  - `bypass.search_bots` włączone + tryb allow → żółte ostrzeżenie „bypass botów działa po
+    User-Agencie i pozwala ominąć blokadę; wyłącz, jeśli ograniczenie jest prawnie wiążące”.
   - `fail_mode=closed` + brak pliku bazy → czerwone ostrzeżenie (status z taska 05/10).
 - `src/Admin/SettingsPage.php::renderStatusBox()` — na górze strony: wersja pluginu,
   ścieżka i wiek bazy, liczba krajów w regule, tryb — wartości z `DatabaseStatus`.

@@ -53,6 +53,10 @@ bazy GeoLite2. Mu-plugin jest plikiem dev-only — nie trafia do paczki pluginu.
 | 18 | `log_enabled=true`, kraj DE | wpis w `wp_geob_log`, widoczny w panelu |
 | 19 | `log_enabled=false`, kraj DE | brak wpisu |
 | 20 | WooCommerce: `/sklep/`, produkt, koszyk, checkout | blokada spójna na każdej stronie |
+| 21 | UA `Googlebot`, kraj DE, `bypass.search_bots=true` | 200 (bot przepuszczony) |
+| 22 | UA `Googlebot`, kraj DE, `bypass.search_bots=false` | 302/403 (bot blokowany) |
+| 23 | zalogowany `subscriber`, kraj DE, bypass `manage_options` | 302/403 (brak uprawnienia) |
+| 24 | log włączony, użytkownik bez `manage_options` wchodzi na `tools.php?page=geo-block-log` | brak dostępu |
 
 ## Kroki
 1. Wykonaj scenariusze `curl -sSI` (status + `Location` + `Cache-Control`) i zapisz wynik
@@ -65,7 +69,7 @@ bazy GeoLite2. Mu-plugin jest plikiem dev-only — nie trafia do paczki pluginu.
    usuń wpisy testowe z logu.
 
 ## Weryfikacja
-- Wszystkie 20 scenariuszy z macierzy mają wynik zgodny z oczekiwanym (wynik wpisany
+- Wszystkie 24 scenariusze z macierzy mają wynik zgodny z oczekiwanym (wynik wpisany
   w raporcie, nie „wygląda dobrze”).
 - Zero nowych wpisów w logach PHP poza celowymi.
 - Checkout WooCommerce kończy się poprawnie dla kraju dozwolonego i jest blokowany dla

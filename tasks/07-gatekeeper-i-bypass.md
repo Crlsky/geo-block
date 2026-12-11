@@ -8,7 +8,7 @@ To najważniejsze zadanie — tu powstaje zachowanie widoczne dla użytkownika.
 
 ## Kontekst
 Decyzje: D1 (wszystkie obszary z przełącznikami), D4 (fail_mode), D5 (bypass: capability,
-zaufane IP, opcjonalnie boty UA), D13 (`REMOTE_ADDR`), D14 (wykluczenie celu redirectu).
+zaufane IP, boty UA z przełącznikiem), D13 (`REMOTE_ADDR`), D14 (wykluczenie celu redirectu).
 Bypass sprawdzamy **przed** lookupem GeoIP, żeby nie płacić za odczyt bazy dla admina.
 
 ## Zakres plików
@@ -30,7 +30,8 @@ Bypass sprawdzamy **przed** lookupem GeoIP, żeby nie płacić za odczyt bazy dl
   - `shouldBypass( string $ip, string $area ): bool` — kolejno:
     obiekt `geob_bypass` (filtr, domyślnie `false`),
     `bypass.search_bots` + UA z listy (`googlebot`, `bingbot`, `duckduckbot`, `yandex`,
-    `applebot`, `baidu`) — jawnie oznaczone jako ochrona SEO, nie bezpieczeństwo,
+    `applebot`, `baidu`) — domyślnie **włączone**, jawnie oznaczone jako ochrona SEO,
+    nie bezpieczeństwo;
     `bypass.logged_in` + `current_user_can( Settings::bypassCapability() )`,
     `IpMatcher::matchesAny($ip, Settings::trustedIps())`.
   - Trzeci parametr opcjonalny `array $context = []` do testów (bez `current_user_can`).
@@ -64,5 +65,6 @@ Bypass sprawdzamy **przed** lookupem GeoIP, żeby nie płacić za odczyt bazy dl
 - Nie wolno blokować `wp-cron.php` dla żądań lokalnych — `REMOTE_ADDR` 127.0.0.1 jest
   prywatny, więc `fail_mode=open` przepuści; przy `closed` cron się zatrzyma (udokumentuj).
 - `admin_init` nie uruchamia się dla anonimowych — login obsługuje `login_init`.
-- Bypass dla botów jest celowo „słaby” (UA) — opis w README, domyślnie wyłączony.
+- Bypass dla botów jest celowo „słaby” (UA), domyślnie **włączony** (decyzja właściciela:
+  boty przepuszczane) — opis w README; test e2e: UA Googlebot + kraj DE → 200.
 - Jeśli `Settings::enabled()` jest false, nie ładuj nawet klasy resolvera — wymóg wydajności.

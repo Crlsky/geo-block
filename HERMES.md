@@ -27,7 +27,8 @@ Ostatnia aktualizacja: 2026-12-11 (grill-me, runda 1–3, decyzje D1–D14).
 ## Zakres
 IN: blokada front-endu i WooCommerce, panel ustawień, allowlist/blocklist krajów,
 osobne przełączniki obszarów (frontend, WooCommerce, AJAX, REST, login, wp-admin, feedy,
-sitemap, cron), wyjątki (uprawnienie zalogowanego, zaufane IP/CIDR, opcjonalnie boty),
+sitemap, cron), wyjątki (uprawnienie zalogowanego, zaufane IP/CIDR, boty wyszukiwarek
+z przełącznikiem),
 log blokad, walidacja bazy GeoLite2 + admin notice, i18n PL/EN, WP-CLI, testy.
 
 OUT: multisite/network activation, płatne API geolokalizacji, automatyczne pobieranie bazy
@@ -49,10 +50,10 @@ zachowano resztę dorobku.
 | D2 | Reakcja na blokadę: redirect 302 na URL z ustawień dla całego serwisu; pusty URL → 403 z konfigurowalnym komunikatem. REST zwraca `WP_Error` 403 (redirect nie ma sensu dla API). | Q3 (nadpisuje D2: 403 jako domyślna reakcja). |
 | D3 | Źródło kraju: wyłącznie lokalna baza MaxMind GeoLite2 (`.mmdb`) przez `geoip2/geoip2`. Brak nagłówka Cloudflare, brak zewnętrznego API. Warstwa `CountryResolverInterface` + filtr `geob_resolved_country` pozwala podpiąć inne źródło w przyszłości. | Q1, Q12 (nadpisuje hybrydę CF+mmdb). |
 | D4 | Brak kraju (brak IP, plik bazy, prywatny adres, wyjątek czytnika) = numer `fail_mode`, domyślnie fail-open + wpis w logu. | Q5 (konfigurowalny, domyślnie przepuszczamy). |
-| D5 | Bypass: zalogowany użytkownik z konfigurowalnym uprawnieniem (domyślnie `manage_options`) oraz lista zaufanych IP/CIDR; oba włączone domyślnie. Dodatkowo opcjonalny (domyślnie wyłączony) bypass dla UA wyszukiwarek — świadomie słaby, tylko SEO. | Q9, A (boty: mitygacja SEO, nie mechanizm bezpieczeństwa). |
+| D5 | Bypass: zalogowany użytkownik z konfigurowalnym uprawnieniem (domyślnie `manage_options`) oraz lista zaufanych IP/CIDR; oba włączone domyślnie. Bypass dla UA wyszukiwarek jako osobny przełącznik w panelu, **domyślnie włączony** — świadomie słaby, chroni SEO przed zniknięciem z indeksu. | Q9, Q3-odp, A (boty: mitygacja SEO, nie mechanizm bezpieczeństwa). |
 | D6 | Model allowlist (domyślnie) i blocklist, przełącznik trybu. | Q2, zachowane z D6. |
 | D7 | Baza: `GeoLite2-Country.mmdb` ręcznie wgrany do `wp-content/uploads/geo-block/`, ścieżka konfigurowalna (`geob_settings.db_path`). Brak auto-pobierania i klucza licencyjnego. | Q7, Q14 (nadpisuje D7: cron + klucz licencyjny). |
-| D8 | Log blokad w tabeli `{prefix}geob_log`: pełny IP, kraj, obszar, URI, UA, powód; retencja 30 dni (konfigurowalna 1–365); **domyślnie wyłączony** (opt-in, RODO). | Q8, zachowane z D8 (nazwa tabeli zgodna z prefiksem `geob_`). |
+| D8 | Log blokad w tabeli `{prefix}geob_log`: pełny IP, kraj, obszar, URI, UA, powód; retencja 30 dni (konfigurowalna 1–365); **domyślnie wyłączony** (opt-in, RODO); podgląd wyłącznie dla administratora (`manage_options`). | Q8, Q4-odp, zachowane z D8 (nazwa tabeli zgodna z prefiksem `geob_`). |
 | D9 | i18n: textdomain `geo-block`, źródłowe teksty EN, tłumaczenie PL; wszystkie napisy przez `__()`/`esc_html__()`. | Zachowane z D9. |
 | D10 | Wymagania: PHP >= 8.1 (produkcja 8.3), WP >= 6.4; brak wsparcia multisite w v1. | A — podniesione z 7.4, bo używamy `enum`, `readonly` i typów unii; środowisko ma 8.3. |
 | D11 | Architektura: namespace `GeoBlock`, PSR-4 composer autoload (`src/`), brak globalnych funkcji poza punktem wejścia, brak side-effectów w plikach klas, `declare(strict_types=1)`. | Zachowane z D11; struktura katalogów zsynchronizowana z PSR-4 (zamiast `includes/`). |
@@ -71,6 +72,10 @@ zachowano resztę dorobku.
   inaczej pętla 302.
 - **Page cache / CDN:** żądanie może nie dojść do PHP — udokumentowane ograniczenie,
   poza zakresem kodu.
+- **D5 (boty domyślnie przepuszczane):** każdy może wysłać `User-Agent: Googlebot` i ominąć
+  blokadę. Jeśli reguła ma charakter prawny lub licencyjny, przełącznik botów trzeba wyłączyć
+  — README musi to mówić wprost, a panel pokazuje ostrzeżenie przy włączonym bypassie botów
+  i trybie allowlist.
 
 ## Architektura
 
@@ -146,7 +151,7 @@ Opcja `geob_settings` (jedno źródło prawdy, array):
 | `bypass.logged_in` | bool | `true` |
 | `bypass.capability` | string | `manage_options` |
 | `bypass.trusted_ips` | string[] | `[]` |
-| `bypass.search_bots` | bool | `false` |
+| `bypass.search_bots` | bool | `true` |
 | `fail_mode` | `open`\|`closed` | `open` |
 | `log_enabled` | bool | `false` |
 | `log_retention_days` | int | `30` |
@@ -225,7 +230,6 @@ zależności nie są ukończone. Szczegóły i graf zależności: `tasks/00-plan
    zaufanych proxy — kod ma na to filtr, ale nie implementujemy tego teraz).
 2. Czy w v2 potrzebne automatyczne aktualizacje bazy GeoLite2 z kluczem licencyjnym
    (obecnie: ręczna podmiana pliku + notice)?
-3. Czy boty wyszukiwarek mają być domyślnie przepuszczane? (obecnie: opcja istnieje,
-   domyślnie wyłączona; ryzyko SEO opisane w README).
-4. Czy log ma być widoczny także dla roli innej niż administrator (np. shop manager)?
-   (obecnie: `manage_options`).
+
+Rozstrzygnięte 2026-12-11: boty wyszukiwarek przepuszczane, sterowane przełącznikiem
+w panelu, domyślnie włączone (D5); log blokad widoczny tylko dla administratora (D8).

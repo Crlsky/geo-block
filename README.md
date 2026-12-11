@@ -15,7 +15,7 @@ Kraj ustalany z lokalnej bazy MaxMind GeoLite2 — bez zewnętrznych API i bez l
 - Osobne przełączniki obszarów: frontend, WooCommerce, AJAX, REST API, logowanie,
   wp-admin, feedy, sitemap, cron. Wszystkie włączone po aktywacji.
 - Wyjątki: zalogowani użytkownicy z wybranym uprawnieniem, lista zaufanych IP/CIDR
-  (IPv4 i IPv6), opcjonalnie boty wyszukiwarek.
+  (IPv4 i IPv6), boty wyszukiwarek (przełącznik, domyślnie włączone — chroni SEO).
 - Opcjonalny log zablokowanych wejść z retencją (domyślnie wyłączony).
 - Panel ustawień, ostrzeżenia o brakującej/starej bazie, komendy WP-CLI.
 - i18n: polski i angielski.
@@ -71,7 +71,8 @@ Po zapisaniu sprawdź panel: pokazuje status bazy i ostrzeżenia.
 
 1. `REMOTE_ADDR` → IP klienta (bez nagłówków proxy — serwer stoi bezpośrednio).
 2. IP → kraj z lokalnej bazy GeoLite2 (odczyt raz na żądanie).
-3. Bypass: filtr `geob_bypass`, boty (opcjonalnie), zalogowany z uprawnieniem, zaufane IP.
+3. Bypass: filtr `geob_bypass`, boty wyszukiwarek (przełącznik, domyślnie włączone),
+   zalogowany z uprawnieniem, zaufane IP.
 4. Reguła: allowlist/blocklist + tryb awaryjny.
 5. Akcja: 302 na URL lub 403/404 z szablonem; opcjonalny wpis w logu.
 
@@ -99,7 +100,7 @@ Po zapisaniu sprawdź panel: pokazuje status bazy i ostrzeżenia.
 | Obszary | wszystkie | Przełączniki z tabeli powyżej |
 | Bypass zalogowanych | tak | Zależnie od uprawnienia (domyślnie `manage_options`) |
 | Zaufane IP/CIDR | puste | IPv4/IPv6, jeden wpis na linię |
-| Boty wyszukiwarek | nie | Bypass po User-Agent (tylko SEO, nie bezpieczeństwo) |
+| Boty wyszukiwarek | tak | Bypass po User-Agent (tylko SEO, nie bezpieczeństwo) |
 | Tryb awaryjny | fail-open | Co przy braku kraju (brak bazy, IP prywatne) |
 | Logowanie | nie | Zapis zablokowanych wejść |
 | Retencja logu | 30 dni | 1–365 |
@@ -178,8 +179,9 @@ tasks/               plan realizacji
   może serwować stronę z pominięciem pluginu — dla ruchu objętego cache skonfiguruj
   blokadę na CDN/edge albo wyklucz strony z cache.
 - Rozpoznawanie kraju jest tak dokładne, jak baza GeoLite2; VPN i proxy zmieniają wynik.
-- Bypass botów oparty na User-Agencie jest łatwy do podszycia — to ochrona SEO, nie
-  mechanizm bezpieczeństwa (domyślnie wyłączony).
+- Bypass botów oparty na User-Agencie jest łatwy do podszycia (nagłówek można ustawić
+  dowolnie) — to ochrona SEO, nie mechanizm bezpieczeństwa. Jest **domyślnie włączony**;
+  jeśli blokada ma charakter prawny lub licencyjny, wyłącz go w ustawieniach.
 - Adresy prywatne i lokalne (np. `127.0.0.1`, ruch z sieci Docker) nie mają kraju —
   decyduje tryb awaryjny.
 - Wersja 1 nie obsługuje multisite.

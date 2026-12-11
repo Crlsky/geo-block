@@ -44,4 +44,5 @@ tłumaczenie PL.
 ## Uwagi
 - Nie dokumentuj funkcji „planowanych” jako istniejących — README opisuje stan kodu.
 - Znane ograniczenia muszą być w README jawnie: brak wsparcia page cache/CDN, brak
-  multisite, brak auto-aktualizacji bazy, bypass botów oparty na UA.
+  multisite, brak auto-aktualizacji bazy, bypass botów oparty na UA (domyślnie włączony,
+  łatwy do podszycia).

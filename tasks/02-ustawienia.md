@@ -43,7 +43,8 @@ kraj `pl` pisany małymi literami, CIDR `10.0.0.0/33`).
   zły CIDR, `retention` poza zakresem, kod kraju nieistniejący.
 
 ## Kroki
-1. Zdefiniuj `defaults()` 1:1 z HERMES.md (uwaga: `areas` wszystkie `true`).
+1. Zdefiniuj `defaults()` 1:1 z HERMES.md (uwaga: `areas` wszystkie `true`,
+   `bypass.search_bots` również `true` — decyzja właściciela: boty przepuszczane).
 2. Napisz `sanitize()` tak, by zawsze zwracał pełną, poprawną strukturę.
 3. Gettery czytają raz na żądanie i memoizują w statycznej właściwości.
 4. `maybeMigrate()` uruchamiany na `plugins_loaded` (w `Plugin::boot`), dopisuje brakujące
