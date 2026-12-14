@@ -145,6 +145,16 @@ final class SanitizerTest extends TestCase {
 	}
 
 	/**
+	 * The admin form posts an empty marker so an unchecked list is preserved.
+	 *
+	 * @return void
+	 */
+	public function test_empty_marker_clears_countries(): void {
+		$this->assertSame( array(), Sanitizer::sanitize( array( 'countries' => array( '' ) ) )['countries'] );
+		$this->assertSame( array( 'PL' ), Sanitizer::sanitize( array( 'countries' => array( '', 'PL' ) ) )['countries'] );
+	}
+
+	/**
 	 * Redirect URLs must use http or https and carry a host.
 	 *
 	 * @return void

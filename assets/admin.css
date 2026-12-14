@@ -1,0 +1,46 @@
+/* Geo Block settings screen. */
+
+.geob-wrap .geob-status {
+	max-width: 900px;
+	margin: 12px 0 18px;
+}
+
+.geob-wrap .geob-status th {
+	width: 220px;
+	font-weight: 600;
+}
+
+.geob-wrap .geob-bad {
+	color: #b32d2e;
+	font-weight: 600;
+}
+
+.geob-country-filter {
+	max-width: 320px;
+	margin-bottom: 6px;
+}
+
+.geob-countries {
+	width: 100%;
+	max-width: 420px;
+	height: 320px;
+}
+
+.geob-count {
+	margin: 6px 0 0;
+	font-weight: 600;
+}
+
+.geob-inline-warning {
+	margin: 6px 0 0;
+	color: #b32d2e;
+	font-weight: 600;
+}
+
+.geob-areas .geob-area-toggle {
+	width: 240px;
+}
+
+.geob-bypass p {
+	margin-top: 12px;
+}

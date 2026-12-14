@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace GeoBlock\Settings;
 
+use GeoBlock\Geo\CountryList;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -21,24 +23,6 @@ defined( 'ABSPATH' ) || exit;
  * checkbox: an unchecked box has to be submitted as an explicit false value.
  */
 final class Sanitizer {
-
-	/**
-	 * ISO 3166-1 alpha-2 codes accepted in the country list.
-	 *
-	 * Moved to GeoBlock\Geo\CountryList in task 05 so names and codes live in
-	 * one place.
-	 */
-	private const COUNTRY_CODES = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI '
-		. 'BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN '
-		. 'CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK '
-		. 'FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM '
-		. 'HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN '
-		. 'KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK '
-		. 'ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP '
-		. 'NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW '
-		. 'SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF '
-		. 'TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI '
-		. 'VN VU WF WS YE YT ZA ZM ZW';
 
 	/**
 	 * Accepted access modes.
@@ -167,9 +151,11 @@ final class Sanitizer {
 	/**
 	 * Normalises the country list to unique, sorted ISO2 codes.
 	 *
-	 * An explicitly empty list is preserved (blocking or allowing nobody is a
-	 * deliberate configuration); a list made only of unknown codes falls back
-	 * to the default so that garbage input cannot wipe the setting.
+	 * An empty entry is rendered by the admin form as a hidden marker so that
+	 * clearing the list is distinguishable from a field that was not submitted
+	 * at all: an explicit empty list is preserved (blocking or allowing nobody
+	 * is a deliberate configuration), while a list made only of unknown codes
+	 * falls back to the default so garbage input cannot wipe the setting.
 	 *
 	 * @param mixed    $value    Raw value.
 	 * @param string[] $fallback Default country list.
@@ -181,23 +167,36 @@ final class Sanitizer {
 			return $fallback;
 		}
 
-		$allowed   = array_flip( explode( ' ', self::COUNTRY_CODES ) );
-		$countries = array();
+		$allowed      = array_flip( CountryList::codes() );
+		$countries    = array();
+		$empty_marker = false;
+		$rejected_any = false;
 
 		foreach ( $value as $country ) {
 			if ( ! is_string( $country ) ) {
+				$rejected_any = true;
 				continue;
 			}
 
-			$code = strtoupper( trim( $country ) );
+			$country = trim( $country );
+
+			if ( '' === $country ) {
+				$empty_marker = true;
+				continue;
+			}
+
+			$code = strtoupper( $country );
 
 			if ( isset( $allowed[ $code ] ) ) {
 				$countries[ $code ] = $code;
+				continue;
 			}
+
+			$rejected_any = true;
 		}
 
-		if ( array() === $countries ) {
-			return array() === $value ? array() : $fallback;
+		if ( array() === $countries && ! $empty_marker && $rejected_any ) {
+			return $fallback;
 		}
 
 		$countries = array_values( $countries );

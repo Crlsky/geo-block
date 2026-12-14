@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace GeoBlock;
 
+use GeoBlock\Admin\SettingsPage;
 use GeoBlock\Settings\Settings;
 use GeoBlock\Support\Requirements;
 
@@ -34,6 +35,8 @@ final class Plugin {
 
 		add_action( 'plugins_loaded', array( self::class, 'load_textdomain' ) );
 		add_action( 'plugins_loaded', array( Settings::class, 'maybeMigrate' ) );
+
+		SettingsPage::register();
 	}
 
 	/**
