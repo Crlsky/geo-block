@@ -1,6 +1,6 @@
 # Task 03 — Panel ustawień w WP-Admin
 
-Status: todo · Budżet: ~26k tokenów · Zależności: 02
+Status: done · Budżet: ~26k tokenów · Zależności: 02
 
 ## Cel
 Administrator konfiguruje plugin bez dotykania kodu: tryb, kraje, redirect, obszary,
@@ -63,3 +63,34 @@ potrzebna wyszukiwarka po stronie JS (bez zewnętrznych bibliotek).
 - Pola liczbowe: `type="number" min="1" max="365"`.
 - Panel nie może wykonywać lookupów GeoIP przy każdym renderze — status bazy liczony
   z `filemtime`, bez otwierania czytnika.
+
+## Realizacja (notatki)
+
+- Panel powstał jako `src/Admin/SettingsPage.php` (5 sekcji, 12 pól) + `assets/admin.js`
+  i `assets/admin.css`. Rejestracja w `Plugin::boot()`; `render()` dodatkowo sprawdza
+  `current_user_can( 'manage_options' )`.
+- Checkboxy idą z ukrytym polem `0` (kontrakt z taska 02). Kraje mają ukryty znacznik
+  pustej wartości `geob_settings[countries][]=""`, żeby wyczyszczenie listy dało się
+  odróżnić od braku pola — `Sanitizer` przyjmuje wtedy pustą listę. `add_settings_field`
+  dla krajów ma tytuł „Countries”; select jest `multiple`, z optgroup Popularne + reszta.
+- SSRF/escaping: wszystkie wartości z opcji przez `esc_attr`/`esc_textarea`/`esc_html`;
+  test renderu sprawdza, że `<script>` w `redirect_url`, `capability` i `trusted_ips`
+  nie trafia do HTML nieescapowany.
+- `Geo\CountryList` (249 kodów ISO2 + nazwy PL z CLDR) i `Geo\DatabaseStatus`
+  (`inspect()`, `exists`, `readable`, `size`, `modified_at`, `ageDays()`, `isFresh()`)
+  musiały powstać już tutaj — panel bez nich nie ma nazw krajów ani statusu bazy.
+  Klasy są 1:1 z API opisanym w tasku 05, więc task 05 tylko z nich korzysta
+  i dokłada `DatabaseLocator`, `CountryResolverInterface`, `MaxMindResolver`.
+  `Sanitizer` przeszedł na `CountryList::codes()` (usunięta stała z kodami).
+- `Settings::sanitizeCallback()` przy nie-array zwraca dotychczasowe ustawienia (nie
+  defaulty), żeby dziwny POST nie wyczyścił konfiguracji.
+- Sortowanie krajów w pickerze: po nazwie z mapowaniem polskich znaków na bazowe
+  (`ą→a`, `ł→l` itd.), bez zależności od `intl` (host go nie ma).
+- Callbacki sekcji i pól nie przyjmują argumentu `$args`/`$section` — WP podaje go,
+  ale PHP ignoruje nadmiarowy argument dla funkcji użytkownika; dzięki temu phpcs nie
+  zgłasza nieużywanych parametrów.
+- Weryfikacja automatyczna: `phpcs` czysty (0 błędów, 0 ostrzeżeń), 50 testów zielonych
+  na PHP 8.1 i 8.5, `node --check assets/admin.js` ok. Scenariusze wymagające
+  działającego WordPressa (zapis w panelu, konto `subscriber`, konsola przeglądarki)
+  zostają do taska 12 — stack WP nie jest tu uruchomiony.
+

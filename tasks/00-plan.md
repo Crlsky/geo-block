@@ -73,9 +73,9 @@ Suma ~264k tokenów pracy agenta; każde zadanie poniżej limitu 40k.
 ## Status
 
 - [x] 01 Fundament — zmergowany do `main` (PR #1)
-- [x] 02 Ustawienia — gotowe na branchu `task-02-ustawienia` (phpcs + 33 testy zielone);
+- [x] 02 Ustawienia — zmergowany do `main` (PR #2)
+- [x] 03 Panel ustawień — gotowe na branchu `task-03-panel-ustawien` (phpcs + 50 testów);
   czeka na review i merge
-- [ ] 03 Panel ustawień
 - [ ] 04 IP i CIDR
 - [ ] 05 GeoLite2
 - [ ] 06 Obszary i reguły

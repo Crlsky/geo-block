@@ -316,7 +316,11 @@ final class Settings {
 	 * @return array<string, mixed>
 	 */
 	public static function sanitizeCallback( mixed $input ): array {
-		return Sanitizer::sanitize( is_array( $input ) ? $input : array() );
+		if ( ! is_array( $input ) ) {
+			return self::all();
+		}
+
+		return Sanitizer::sanitize( $input );
 	}
 
 	/**

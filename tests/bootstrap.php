@@ -11,6 +11,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 	define( 'ABSPATH', dirname( __DIR__ ) . '/' );
 }
 
+if ( ! defined( 'GEOB_VERSION' ) ) {
+	define( 'GEOB_VERSION', '0.1.0' );
+}
+
+if ( ! defined( 'GEOB_FILE' ) ) {
+	define( 'GEOB_FILE', dirname( __DIR__ ) . '/geo-block.php' );
+}
+
+if ( ! defined( 'GEOB_DIR' ) ) {
+	define( 'GEOB_DIR', dirname( __DIR__ ) . '/' );
+}
+
+if ( ! defined( 'GEOB_URL' ) ) {
+	define( 'GEOB_URL', 'http://example.test/wp-content/plugins/geo-block/' );
+}
+
 $geob_autoload = dirname( __DIR__ ) . '/vendor/autoload.php';
 
 if ( is_readable( $geob_autoload ) ) {
@@ -18,3 +34,5 @@ if ( is_readable( $geob_autoload ) ) {
 }
 
 require_once __DIR__ . '/stubs/wp-functions.php';
+require_once __DIR__ . '/stubs/wp-admin.php';
+
