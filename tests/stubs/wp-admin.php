@@ -44,7 +44,8 @@ function add_action( string $hook, callable $callback, int $priority = 10, int $
  * @return void
  */
 function add_filter( string $hook, callable $callback, int $priority = 10, int $args = 1 ): void {
-	$GLOBALS['geob_test_hooks'][ $hook ][] = $callback;
+	$GLOBALS['geob_test_hooks'][ $hook ][]   = $callback;
+	$GLOBALS['geob_test_filters'][ $hook ][] = $callback;
 }
 
 /**

@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace GeoBlock\Settings;
 
 use GeoBlock\Geo\CountryList;
+use GeoBlock\Http\IpMatcher;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -254,40 +255,23 @@ final class Sanitizer {
 	}
 
 	/**
-	 * Accepts a single IP address or a CIDR block with a valid prefix length.
+	 * Normalises a single IP address or a CIDR block.
 	 *
-	 * Full binary matching of request IP against these entries is task 04
-	 * (IpMatcher); this only rejects values that can never match.
+	 * Validation and canonicalisation are delegated to IpMatcher so the rules
+	 * accepted here are exactly the rules the bypass matcher understands.
 	 *
 	 * @param string $entry Trimmed entry.
 	 *
-	 * @return string Normalised entry, or an empty string when invalid.
+	 * @return string Canonical entry, or an empty string when invalid.
 	 */
 	private static function ip_or_cidr( string $entry ): string {
 		if ( '' === $entry ) {
 			return '';
 		}
 
-		if ( false !== filter_var( $entry, FILTER_VALIDATE_IP ) ) {
-			return $entry;
-		}
+		$normalized = IpMatcher::normalizeRule( $entry );
 
-		if ( 1 !== preg_match( '#^([0-9a-fA-F:.]+)/([0-9]{1,3})$#', $entry, $matches ) ) {
-			return '';
-		}
-
-		$ip     = $matches[1];
-		$prefix = (int) $matches[2];
-
-		if ( false !== filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) ) {
-			return $prefix <= 32 ? $ip . '/' . $prefix : '';
-		}
-
-		if ( false !== filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) ) {
-			return $prefix <= 128 ? $ip . '/' . $prefix : '';
-		}
-
-		return '';
+		return null === $normalized ? '' : $normalized;
 	}
 
 	/**

@@ -15,6 +15,10 @@ if ( ! isset( $GLOBALS['geob_test_options'] ) ) {
 	$GLOBALS['geob_test_options'] = array();
 }
 
+if ( ! isset( $GLOBALS['geob_test_filters'] ) ) {
+	$GLOBALS['geob_test_filters'] = array();
+}
+
 /**
  * Resets the in-memory option store.
  *
@@ -94,15 +98,35 @@ function delete_option( string $option ): bool {
 }
 
 /**
- * Passes a value through an (unregistered) filter.
+ * Runs the registered callbacks for a filter.
  *
  * @param string $hook  Filter name.
  * @param mixed  $value Filtered value.
+ * @param mixed  ...$args Extra callback arguments.
  *
  * @return mixed
  */
-function apply_filters( string $hook, mixed $value ): mixed {
+function apply_filters( string $hook, mixed $value, mixed ...$args ): mixed {
+	foreach ( $GLOBALS['geob_test_filters'][ $hook ] ?? array() as $callback ) {
+		$value = $callback( $value, ...$args );
+	}
+
 	return $value;
+}
+
+/**
+ * Removes slashes added by WordPress. Stub with core semantics.
+ *
+ * @param mixed $value Slashed value.
+ *
+ * @return mixed
+ */
+function wp_unslash( mixed $value ): mixed {
+	if ( is_array( $value ) ) {
+		return array_map( 'wp_unslash', $value );
+	}
+
+	return is_string( $value ) ? stripslashes( $value ) : $value;
 }
 
 /**
