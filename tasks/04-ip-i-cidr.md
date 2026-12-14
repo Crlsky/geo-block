@@ -1,6 +1,6 @@
 # Task 04 — IP klienta i matcher CIDR
 
-Status: todo · Budżet: ~14k tokenów · Zależności: 02
+Status: done · Budżet: ~14k tokenów · Zależności: 02
 
 ## Cel
 Wiarygodne IP klienta (D13: `REMOTE_ADDR` + filtr) oraz poprawny, testowalny matcher
@@ -53,3 +53,29 @@ wpadnie do `10.0.0.0/8` przypadkiem, a IPv6 CIDR będzie błędny.
 - Limit rozmiaru reguły (np. 64 znaki) w walidacji, żeby textarea nie przyjmowała śmieci.
 - Jeśli w przyszłości pojawi się CDN, rozszerzenie to nowy task: zaufane proxy + nagłówki,
   bez zmiany kontraktu `IpMatcher`.
+
+## Realizacja (notatki)
+
+- `Http\IpMatcher`: porównanie binarnie przez `inet_pton`, pełne bajty + maska ostatniego
+  bajtu; brak `ip2long`. Dorzucone dwie metody pomocnicze poza pierwotnym zakresem:
+  `normalize( string $ip ): ?string` (kanoniczny tekst, mapowane IPv4 → IPv4) i
+  `normalizeRule( string $rule ): ?string` — z nich korzysta `ClientIp` i `Sanitizer`.
+- Walidacja reguł zaostrzona ponad literę zadania: odrzuca prefiks z zerem wiodącym
+  (`/08`), spacje w środku (`1.2.3.4 /24`), więcej niż jeden `/`, prefiks spoza zakresu
+  rodziny i reguły dłuższe niż 64 znaki.
+- `Geo\ClientIp`: `$_SERVER['REMOTE_ADDR']` przez `wp_unslash()` (wymóg WPCS
+  `ValidatedSanitizedInput.MissingUnslash`; `phpcs:ignore` tylko na `InputNotSanitized`,
+  bo wartość jest walidowana w `IpMatcher::normalize`). Wynik filtra `geob_client_ip`
+  jest ponownie normalizowany — filtr zwracający śmieci daje `null`, nie wyjątek.
+- `isPrivate()` używa `FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE` na
+  znormalizowanym adresie: 10/8, 172.16/12, 192.168/16, 127/8, 169.254/16, `::1`,
+  `fc00::/7`, `fe80::/10`; niepoprawny adres → `false`.
+- `Sanitizer::ip_or_cidr()` nie ma już własnego regexu — deleguje do
+  `IpMatcher::normalizeRule()`, więc reguły w opcji są zapisywane w kanonicznej postaci
+  (`2001:DB8::/32` → `2001:db8::/32`, `::ffff:1.2.3.4` → `1.2.3.4`).
+- Testy: `IpMatcherTest` (9 metod: v4, granice prefiksów, /0, v6 + hex/kompresja, mapped,
+  niepoprawne dane, walidacja reguł, `matchesAny`, normalizacja) i `ClientIpTest`
+  (6 metod). Stub `apply_filters` ma teraz rejestr callbacków, więc filtr jest testowany
+  naprawdę, nie tylko po sygnaturze.
+- Weryfikacja: `phpcs` 0 błędów / 0 ostrzeżeń, 66 testów zielonych na PHP 8.1 i 8.5.
+
