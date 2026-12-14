@@ -1,0 +1,6 @@
+/tests/.phpunit.cache/
+.phpunit.result.cache
+*.log
+*.mmdb
+/.idea/
+/.vscode/

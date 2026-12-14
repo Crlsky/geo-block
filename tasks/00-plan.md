@@ -72,7 +72,8 @@ Suma ~264k tokenów pracy agenta; każde zadanie poniżej limitu 40k.
 
 ## Status
 
-- [ ] 01 Fundament
+- [ ] 01 Fundament — kod gotowy na branchu `task-01-fundament`; phpcs i aktywacja WP
+  oczekują zgody na uruchomienie docker/composer
 - [ ] 02 Ustawienia
 - [ ] 03 Panel ustawień
 - [ ] 04 IP i CIDR

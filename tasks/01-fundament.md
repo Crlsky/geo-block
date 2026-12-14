@@ -1,6 +1,10 @@
 # Task 01 — Fundament pluginu
 
-Status: todo · Budżet: ~18k tokenów · Zależności: brak
+Status: zaimplementowane na branchu `task-01-fundament` · Budżet: ~18k tokenów · Zależności: brak
+
+Weryfikacja wykonana: `php -l` na wszystkich plikach (czysto), harness bootstrapu pod stubami
+WP (bootstrap, aktywacja, idempotencja, uninstall, notice o wymaganiach — wszystko zielone).
+Do potwierdzenia: `phpcs` i aktywacja w prawdziwym WP (wymaga zgody na docker/composer).
 
 ## Cel
 Powstaje plugin, który da się aktywować w WP 6.7 bez błędów, ma PSR-4 autoload przez
