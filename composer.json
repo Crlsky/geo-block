@@ -19,7 +19,8 @@
 	},
 	"autoload-dev": {
 		"psr-4": {
-			"GeoBlock\\Tests\\": "tests/"
+			"GeoBlock\\Tests\\": "tests/",
+			"GeoBlock\\Tests\\Unit\\": "tests/unit/"
 		}
 	},
 	"config": {

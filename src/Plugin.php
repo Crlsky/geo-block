@@ -33,6 +33,7 @@ final class Plugin {
 		register_deactivation_hook( GEOB_FILE, array( self::class, 'deactivate' ) );
 
 		add_action( 'plugins_loaded', array( self::class, 'load_textdomain' ) );
+		add_action( 'plugins_loaded', array( Settings::class, 'maybeMigrate' ) );
 	}
 
 	/**
@@ -42,6 +43,7 @@ final class Plugin {
 	 */
 	public static function activate(): void {
 		Settings::installDefaults();
+		Settings::maybeMigrate();
 	}
 
 	/**

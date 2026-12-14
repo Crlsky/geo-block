@@ -23,6 +23,16 @@
 		<exclude name="WordPress.Files.FileName.NotHyphenatedLowercase"/>
 	</rule>
 
+	<!--
+		Class methods follow the PSR-4 service naming chosen in D11
+		(defaults(), installDefaults(), maybeMigrate()). These are called from
+		PHP code, never from WordPress hooks, so the snake_case rule does not
+		apply to them.
+	-->
+	<rule ref="WordPress.NamingConventions.ValidFunctionName">
+		<exclude name="WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid"/>
+	</rule>
+
 	<rule ref="WordPress.WP.I18n">
 		<properties>
 			<property name="text_domain" type="array">
