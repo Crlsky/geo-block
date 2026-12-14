@@ -1,6 +1,6 @@
 # Task 02 — Ustawienia: schema, defaults, sanitacja
 
-Status: todo · Budżet: ~24k tokenów · Zależności: 01
+Status: done · Budżet: ~24k tokenów · Zależności: 01
 
 ## Cel
 Jedno źródło prawdy dla konfiguracji: array `geob_settings` z typowanym dostępem,
@@ -65,3 +65,33 @@ kraj `pl` pisany małymi literami, CIDR `10.0.0.0/33`).
 - Nie zapisuj `db_path` jako ścieżki względnej — normalizuj do absolutnej
   (`wp_normalize_path`).
 - `geob_settings_version` aktualizuj tylko po udanym zapisie.
+
+## Realizacja (notatki)
+
+- `Sanitizer::sanitize()` jest totalne: zawsze zwraca pełny array, nieznane klucze odrzuca.
+  Przełączniki nadpisują default **tylko gdy klucz jest obecny** — formularz w tasku 03 musi
+  renderować ukryte pole `0` obok każdego checkboxa, inaczej odznaczenie nie zadziała.
+  Dzięki temu `Settings::update( [ 'mode' => 'x' ] )` nie resetuje pozostałych ustawień
+  (update scala dane przez `all()` i dopiero potem sanityzuje).
+- `Settings::all()` memoizuje wynik w statycznej właściwości; `update()`, `maybeMigrate()`
+  i `installDefaults()` unieważniają cache. Filtr `geob_settings` działa na scalonym array.
+- `Sanitizer::COUNTRY_CODES` to pełna lista ISO2 (249 kodów) jako string — w tasku 05
+  przenosimy ją do `Geo\CountryList` razem z nazwami PL.
+- phpcs: wyłączony `WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid`
+  (camelCase API z D11: `defaults()`, `installDefaults()`, `maybeMigrate()`), reszta
+  WordPress + WordPress-Extra bez błędów.
+- `vendor/` **nie** jest w repo (`.gitignore`); w repo jest `composer.lock`. Do decyzji
+  przed taskiem 13: albo commit produkcyjnego `vendor/`, albo release zip z `--no-dev`.
+  Architektura w HERMES.md mówi „vendor commitowane” — świadome odstępstwo do potwierdzenia.
+- Testy: `tests/unit/SanitizerTest.php` (23 przypadki) + `tests/unit/SettingsTest.php`
+  (10 przypadków), stuby WP w `tests/stubs/wp-functions.php`. Zielone na PHP 8.1 i 8.5.
+
+Weryfikacja (host nie ma composera, wszystko przez docker):
+
+```
+docker run --rm -u "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer -v "$PWD":/app -w /app composer:2 install
+docker run --rm --entrypoint php -v "$PWD":/app -w /app composer:2 vendor/bin/phpcs
+docker run --rm --entrypoint php -v "$PWD":/app -w /app composer:2 vendor/bin/phpunit
+docker run --rm -v "$PWD":/app -w /app php:8.1-cli php vendor/bin/phpunit
+```
+

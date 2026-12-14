@@ -4,3 +4,5 @@
 *.mmdb
 /.idea/
 /.vscode/
+db
+/vendor/
