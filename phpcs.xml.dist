@@ -33,6 +33,18 @@
 		<exclude name="WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid"/>
 	</rule>
 
+	<!--
+		RequestContext and RuleEvaluator keep the camelCase names defined in
+		tasks/06-obszary-i-reguly.md (isRest, requestUri, allowedOrBlocked,
+		failMode) to match the PSR-style API from D11. These are plain value
+		objects and pure logic, not WordPress hook callbacks, so the snake_case
+		variable convention does not apply.
+	-->
+	<rule ref="WordPress.NamingConventions.ValidVariableName">
+		<exclude name="WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase"/>
+		<exclude name="WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase"/>
+	</rule>
+
 	<rule ref="WordPress.WP.I18n">
 		<properties>
 			<property name="text_domain" type="array">
