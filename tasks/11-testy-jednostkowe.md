@@ -1,6 +1,6 @@
 # Task 11 — Testy jednostkowe i statyczna analiza
 
-Status: todo · Budżet: ~28k tokenów · Zależności: 04, 06, 08
+Status: done · Budżet: ~28k tokenów · Zależności: 04, 06, 08
 
 ## Cel
 Powtarzalny zestaw testów dla całej logiki, która nie potrzebuje WordPressa, plus PHPCS
@@ -59,3 +59,24 @@ Q10: testy jednostkowe + e2e (e2e to task 12). Host nie ma PHPUnit — wszystko 
 - Nie dodawaj WP test suite w tym zadaniu — e2e (task 12) pokrywa integrację z WP.
 - Stuby funkcji WP trzymaj w jednym pliku, żeby nie mnożyć definicji.
 - Testy nie mogą pisać do `wp-content/uploads` — używaj `tests/tmp` i sprzątaj w `tearDown`.
+
+## Realizacja (notatki)
+
+- `phpunit.xml.dist`: `cacheDirectory="tests/.phpunit.cache"`, bootstrap
+  `tests/bootstrap.php`, suite `unit` z `tests/unit`, `colors`, `failOnWarning`,
+  `failOnRisky`, `beStrictAboutOutputDuringTests`. `tests/bootstrap.php` ustawia
+  `ABSPATH` na katalog tymczasowy i ładuje stuby z `tests/stubs/` (funkcje WP,
+  admin/render, `$wpdb` i WP-CLI) — podział na pliki domenowe zamiast jednego
+  monolitu, żeby stuby admina/DB/CLI nie mieszały się z minimalnym zestawem funkcji.
+- `composer.json` miał już skrypty `test`/`lint`/`lint:fix` oraz zależności dev
+  (PHPUnit ^10.5, WPCS ^3, dealerdirect); `phpcs.xml.dist` obejmuje `src/`,
+  `geo-block.php`, `uninstall.php`, `templates/` z textdomain `geo-block`,
+  `minimum_supported_wp_version=6.4`, `testVersion=8.1-`, wyłączone tylko sniffy
+  nazw plików PSR-4, camelCase metod/wybranych pól i `wp_redirect` z uzasadnieniem.
+- Dodano `DatabaseStatusTest::test_unreadable_file` (`chmod 000`, pomijany dla roota)
+  oraz `tests/README.md` z komendami host/kontener i opisem zakresu.
+- Weryfikacja: `phpcs` 0 błędów / 0 ostrzeżeń; PHPUnit 166 testów / 1155 asercji
+  zielone na PHP 8.1 i 8.5. Test celowo zepsuty (zamiana gałęzi allow↔block w
+  `RuleEvaluator`): `RuleEvaluatorTest` zgłasza `FAILURES! Tests: 8, Assertions: 14,
+  Failures: 6`, exit 1; po przywróceniu 166/166 zielone. Testy używają katalogów
+  tymczasowych i sprzątają je w `tearDown`, nie piszą do `wp-content/uploads`.

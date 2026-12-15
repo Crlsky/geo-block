@@ -81,9 +81,9 @@ Suma ~264k tokenów pracy agenta; każde zadanie poniżej limitu 40k.
 - [x] 07 Gatekeeper i bypass — zmergowany do `main` (PR #7)
 - [x] 08 Odpowiedź i redirect — zmergowany do `main` (merge lokalny)
 - [x] 09 Logowanie — zmergowany do `main` (merge lokalny)
-- [x] 10 Diagnostyka i CLI — gotowe na branchu `task-10-diagnostyka-cli` (phpcs + 165 testów);
+- [x] 10 Diagnostyka i CLI — zmergowany do `main` (merge lokalny)
+- [x] 11 Testy jednostkowe — gotowe na branchu `task-11-testy-jednostkowe` (phpcs + 166 testów);
   czeka na merge
-- [ ] 11 Testy jednostkowe
 - [ ] 12 E2E weryfikacja
 - [ ] 13 Dokumentacja
 

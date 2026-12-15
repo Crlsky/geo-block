@@ -99,6 +99,29 @@ final class DatabaseStatusTest extends TestCase {
 	}
 
 	/**
+	 * An unreadable file reports readable as false.
+	 *
+	 * Skipped when the test runner runs as root and can read anything.
+	 *
+	 * @return void
+	 */
+	public function test_unreadable_file(): void {
+		file_put_contents( $this->path, 'abc' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		chmod( $this->path, 0000 );
+
+		if ( is_readable( $this->path ) ) {
+			chmod( $this->path, 0600 );
+			$this->markTestSkipped( 'Cannot make a file unreadable (running as root).' );
+		}
+
+		$status = DatabaseStatus::inspect( $this->path );
+		chmod( $this->path, 0600 );
+
+		$this->assertTrue( $status->exists );
+		$this->assertFalse( $status->readable );
+	}
+
+	/**
 	 * Without an explicit path the configured database path is inspected.
 	 *
 	 * @return void

@@ -8,7 +8,7 @@
 declare( strict_types = 1 );
 
 if ( ! defined( 'ABSPATH' ) ) {
-	define( 'ABSPATH', dirname( __DIR__ ) . '/' );
+	define( 'ABSPATH', rtrim( sys_get_temp_dir(), '/\\' ) . '/geob-wp/' );
 }
 
 if ( ! defined( 'GEOB_VERSION' ) ) {
