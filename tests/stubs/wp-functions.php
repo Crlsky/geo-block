@@ -132,13 +132,31 @@ function wp_unslash( mixed $value ): mixed {
 /**
  * Returns the uploads directory description.
  *
+ * Tests may override the result through $GLOBALS['geob_test_upload_dir'] so
+ * files can be created in a temporary directory.
+ *
  * @return array<string, string>
  */
 function wp_get_upload_dir(): array {
+	if ( isset( $GLOBALS['geob_test_upload_dir'] ) && is_array( $GLOBALS['geob_test_upload_dir'] ) ) {
+		return $GLOBALS['geob_test_upload_dir'];
+	}
+
 	return array(
 		'basedir' => '/var/www/html/wp-content/uploads',
 		'baseurl' => 'http://example.test/wp-content/uploads',
 	);
+}
+
+/**
+ * Creates a directory recursively.
+ *
+ * @param string $target Directory path.
+ *
+ * @return bool
+ */
+function wp_mkdir_p( string $target ): bool {
+	return is_dir( $target ) || mkdir( $target, 0777, true );
 }
 
 /**

@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace GeoBlock;
 
 use GeoBlock\Admin\SettingsPage;
+use GeoBlock\Geo\DatabaseLocator;
 use GeoBlock\Settings\Settings;
 use GeoBlock\Support\Requirements;
 
@@ -40,13 +41,14 @@ final class Plugin {
 	}
 
 	/**
-	 * Seeds default options on activation.
+	 * Seeds default options and protects the database directory on activation.
 	 *
 	 * @return void
 	 */
 	public static function activate(): void {
 		Settings::installDefaults();
 		Settings::maybeMigrate();
+		DatabaseLocator::ensureDirectory();
 	}
 
 	/**
