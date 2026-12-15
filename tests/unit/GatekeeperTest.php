@@ -409,6 +409,46 @@ final class GatekeeperTest extends TestCase {
 	}
 
 	/**
+	 * The geob_decision filter can force a block for an otherwise allowed request.
+	 *
+	 * @return void
+	 */
+	public function test_decision_filter_can_block_allowed_country(): void {
+		$this->forceCountry( 'PL' );
+		$GLOBALS['geob_test_filters']['geob_decision'][] = static function ( Decision $decision, string $area ): Decision {
+			unset( $decision, $area );
+
+			return Decision::Block;
+		};
+
+		Gatekeeper::handleTemplateRedirect();
+
+		$this->assertSame( Decision::Block, Gatekeeper::decision() );
+		$this->assertSame( 'PL', Gatekeeper::country() );
+		$this->assertSame( 'blocked', Gatekeeper::reason() );
+	}
+
+	/**
+	 * The geob_decision filter can allow an otherwise blocked request.
+	 *
+	 * @return void
+	 */
+	public function test_decision_filter_can_allow_blocked_country(): void {
+		$this->forceCountry( 'DE' );
+		$GLOBALS['geob_test_filters']['geob_decision'][] = static function ( Decision $decision, string $area ): Decision {
+			unset( $decision, $area );
+
+			return Decision::Allow;
+		};
+
+		Gatekeeper::handleTemplateRedirect();
+
+		$this->assertSame( Decision::Allow, Gatekeeper::decision() );
+		$this->assertSame( 'DE', Gatekeeper::country() );
+		$this->assertNull( Gatekeeper::reason() );
+	}
+
+	/**
 	 * login_init and admin_init enforce their own areas.
 	 *
 	 * @return void
