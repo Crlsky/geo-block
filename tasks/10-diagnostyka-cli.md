@@ -66,7 +66,8 @@ więc wiek pliku musi być widoczny. D1: login domyślnie włączony, co grozi o
   `login` z pustą listą zaufanych IP. Wszystkie teksty przez i18n, wyjście escapowane,
   klasy `notice notice-error|warning`.
 - `Cli\Command`: `register()` woła `WP_CLI::add_command('geob', self::class)` pod
-  `defined('WP_CLI')`. Komendy: `status` (tabela przez `WP_CLI\Utils\format_items`:
+  `defined('WP_CLI')`; dla WP-CLI 3.0.1 (które nie zamienia `_` na `-`) rejestruje
+  też jawne aliasy `geob db-check` i `geob clear-log`. Komendy: `status` (tabela przez `WP_CLI\Utils\format_items`:
   enabled, mode, liczba krajów, włączone obszary, fail_mode, bypass botów, ścieżka bazy,
   wiek, isFresh, vendor, liczba wpisów w logu), `lookup <ip>` (walidacja
   `IpMatcher::normalize`, ostrzeżenie dla prywatnego IP, kraj albo `WP_CLI::error`
