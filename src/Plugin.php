@@ -11,6 +11,7 @@ namespace GeoBlock;
 
 use GeoBlock\Admin\SettingsPage;
 use GeoBlock\Geo\DatabaseLocator;
+use GeoBlock\Http\Gatekeeper;
 use GeoBlock\Settings\Settings;
 use GeoBlock\Support\Requirements;
 
@@ -36,6 +37,7 @@ final class Plugin {
 
 		add_action( 'plugins_loaded', array( self::class, 'load_textdomain' ) );
 		add_action( 'plugins_loaded', array( Settings::class, 'maybeMigrate' ) );
+		add_action( 'plugins_loaded', array( Gatekeeper::class, 'boot' ), 10 );
 
 		SettingsPage::register();
 	}

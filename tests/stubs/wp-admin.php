@@ -12,11 +12,14 @@
 declare( strict_types = 1 );
 
 if ( ! isset( $GLOBALS['geob_test_hooks'] ) ) {
-	$GLOBALS['geob_test_hooks'] = array();
-	$GLOBALS['geob_test_sections'] = array();
-	$GLOBALS['geob_test_fields'] = array();
+	$GLOBALS['geob_test_hooks']               = array();
+	$GLOBALS['geob_test_hook_priorities']     = array();
+	$GLOBALS['geob_test_filter_args']         = array();
+	$GLOBALS['geob_test_actions']             = array();
+	$GLOBALS['geob_test_sections']            = array();
+	$GLOBALS['geob_test_fields']              = array();
 	$GLOBALS['geob_test_registered_settings'] = array();
-	$GLOBALS['geob_test_options_page'] = array();
+	$GLOBALS['geob_test_options_page']        = array();
 }
 
 /**
@@ -30,7 +33,24 @@ if ( ! isset( $GLOBALS['geob_test_hooks'] ) ) {
  * @return void
  */
 function add_action( string $hook, callable $callback, int $priority = 10, int $args = 1 ): void {
-	$GLOBALS['geob_test_hooks'][ $hook ][] = $callback;
+	$GLOBALS['geob_test_hooks'][ $hook ][]   = $callback;
+	$GLOBALS['geob_test_hook_priorities'][ $hook ][] = $priority;
+	unset( $args );
+}
+
+/**
+ * Records an action firing.
+ *
+ * @param string $hook Hook name.
+ * @param mixed  ...$args Action arguments.
+ *
+ * @return void
+ */
+function do_action( string $hook, mixed ...$args ): void {
+	$GLOBALS['geob_test_actions'][] = array(
+		'hook' => $hook,
+		'args' => $args,
+	);
 }
 
 /**
@@ -45,6 +65,8 @@ function add_action( string $hook, callable $callback, int $priority = 10, int $
  */
 function add_filter( string $hook, callable $callback, int $priority = 10, int $args = 1 ): void {
 	$GLOBALS['geob_test_hooks'][ $hook ][]   = $callback;
+	$GLOBALS['geob_test_hook_priorities'][ $hook ][] = $priority;
+	$GLOBALS['geob_test_filter_args'][ $hook ][]     = $args;
 	$GLOBALS['geob_test_filters'][ $hook ][] = $callback;
 }
 
@@ -187,6 +209,10 @@ function get_admin_page_title(): string {
  * @return bool
  */
 function current_user_can( string $capability ): bool {
+	if ( isset( $GLOBALS['geob_test_can'] ) && is_array( $GLOBALS['geob_test_can'] ) ) {
+		return ! empty( $GLOBALS['geob_test_can'][ $capability ] );
+	}
+
 	return true;
 }
 
@@ -434,3 +460,51 @@ function wp_enqueue_script( string $handle, string $src = '', array $deps = arra
  * @return void
  */
 function wp_localize_script( string $handle, string $name, array $data ): void {}
+
+if ( ! class_exists( 'WP_Error' ) ) {
+	/**
+	 * Minimal WP_Error replacement for unit tests.
+	 */
+	class WP_Error {
+
+		/**
+		 * Constructor.
+		 *
+		 * @param string $code    Error code.
+		 * @param string $message Error message.
+		 * @param mixed  $data    Error data.
+		 */
+		public function __construct(
+			private string $code = '',
+			private string $message = '',
+			private mixed $data = ''
+		) {}
+
+		/**
+		 * Returns the error code.
+		 *
+		 * @return string
+		 */
+		public function get_error_code(): string {
+			return $this->code;
+		}
+
+		/**
+		 * Returns the error message.
+		 *
+		 * @return string
+		 */
+		public function get_error_message(): string {
+			return $this->message;
+		}
+
+		/**
+		 * Returns the error data.
+		 *
+		 * @return mixed
+		 */
+		public function get_error_data(): mixed {
+			return $this->data;
+		}
+	}
+}

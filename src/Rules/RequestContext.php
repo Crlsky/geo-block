@@ -43,4 +43,53 @@ final class RequestContext {
 		public readonly bool $isWooCommerce = false,
 		public readonly string $requestUri = ''
 	) {}
+
+	/**
+	 * Builds a context snapshot from the current WordPress request.
+	 *
+	 * Conditional tags such as WooCommerce and feeds are only available once
+	 * the query is parsed; callers on earlier hooks get the flags that are
+	 * meaningful at that point and AreaResolver picks the matching area.
+	 *
+	 * @return self
+	 */
+	public static function fromWordPress(): self {
+		$pagenow = isset( $GLOBALS['pagenow'] ) && is_string( $GLOBALS['pagenow'] )
+			? $GLOBALS['pagenow']
+			: '';
+
+		$request_uri = '';
+
+		if ( isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ) {
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Kept raw for same-host redirect comparison and logging; never output here.
+			$request_uri = wp_unslash( $_SERVER['REQUEST_URI'] );
+		}
+
+		$is_sitemap = '' !== (string) get_query_var( 'sitemap' );
+
+		if ( ! $is_sitemap && function_exists( 'is_sitemap' ) ) {
+			$is_sitemap = is_sitemap();
+		}
+
+		$is_woocommerce = false;
+
+		if ( function_exists( 'is_woocommerce' ) ) {
+			$is_woocommerce = is_woocommerce()
+				|| ( function_exists( 'is_cart' ) && is_cart() )
+				|| ( function_exists( 'is_checkout' ) && is_checkout() )
+				|| ( function_exists( 'is_account_page' ) && is_account_page() );
+		}
+
+		return new self(
+			isAdmin: is_admin(),
+			isAjax: wp_doing_ajax(),
+			isRest: defined( 'REST_REQUEST' ) && (bool) REST_REQUEST,
+			isCron: wp_doing_cron(),
+			isLogin: 'wp-login.php' === $pagenow,
+			isFeed: is_feed(),
+			isSitemap: $is_sitemap,
+			isWooCommerce: $is_woocommerce,
+			requestUri: $request_uri
+		);
+	}
 }
