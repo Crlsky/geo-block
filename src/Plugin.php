@@ -9,8 +9,10 @@ declare( strict_types = 1 );
 
 namespace GeoBlock;
 
+use GeoBlock\Admin\AdminNotice;
 use GeoBlock\Admin\LogPage;
 use GeoBlock\Admin\SettingsPage;
+use GeoBlock\Cli\Command;
 use GeoBlock\Geo\DatabaseLocator;
 use GeoBlock\Http\Gatekeeper;
 use GeoBlock\Log\Cleanup;
@@ -46,6 +48,8 @@ final class Plugin {
 
 		SettingsPage::register();
 		LogPage::register();
+		AdminNotice::register();
+		Command::register();
 	}
 
 	/**
