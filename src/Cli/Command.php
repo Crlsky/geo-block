@@ -33,6 +33,8 @@ final class Command {
 	public static function register(): void {
 		if ( defined( 'WP_CLI' ) && constant( 'WP_CLI' ) && class_exists( '\WP_CLI' ) ) {
 			\WP_CLI::add_command( 'geob', self::class );
+			\WP_CLI::add_command( 'geob db-check', array( self::class, 'db_check' ) );
+			\WP_CLI::add_command( 'geob clear-log', array( self::class, 'clear_log' ) );
 		}
 	}
 

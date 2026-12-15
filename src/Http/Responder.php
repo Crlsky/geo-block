@@ -107,6 +107,7 @@ final class Responder {
 
 		status_header( Settings::fallbackStatus() );
 		nocache_headers();
+		header( 'Cache-Control: no-store, no-cache, must-revalidate, max-age=0' );
 		header( 'X-Robots-Tag: noindex, nofollow' );
 		header( 'Content-Type: text/html; charset=utf-8' );
 

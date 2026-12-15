@@ -1,6 +1,6 @@
 # Task 12 — Weryfikacja e2e w przeglądarce i WooCommerce
 
-Status: todo · Budżet: ~18k tokenów · Zależności: 01–10
+Status: done · Budżet: ~18k tokenów · Zależności: 01–10
 
 ## Cel
 Potwierdzenie realnym ruchem HTTP i przeglądarką, że plugin działa end-to-end: blokuje,
@@ -80,3 +80,53 @@ bazy GeoLite2. Mu-plugin jest plikiem dev-only — nie trafia do paczki pluginu.
 - Brak produktów w bazie → utwórz tymczasowy produkt przez WP-CLI i usuń po testach.
 - `wordpress:latest` inna wersja niż 6.7.2 → zanotuj różnicę, nie „naprawiaj” repo.
 - Mu-plugin testowy pozostawiony na produkcji = obejście blokady → obowiązkowy punkt 5.
+
+## Realizacja (notatki)
+
+- Środowisko: stack `empiria-php` (wordpress:latest, PHP 8.3.37, WP 6.7.2) +
+  `empiria-db`. Oryginalny `db-data/mysql` (MySQL 9.2) nie startuje pod
+  `mysql:latest` (26.10 — błąd upgrade), więc uruchomiono tymczasowy bind
+  `db-data/mysql-e2e` przez `docker-compose.e2e.yml` i zaimportowano
+  `db-data/empiria.sql`; `siteurl`/`home` ustawiono na `http://localhost:8080`.
+  WP-CLI 3.0.1 pobrane do kontenera. Plugin aktywowany, baza skopiowana do
+  `wp-content/uploads/geo-block/GeoLite2-Country.mmdb`. Mu-plugin testowy
+  `wp-content/mu-plugins/geob-test-country.php` (wariant publiczny, filtr
+  `geob_resolved_country` z `?geob_test_country=XX`) użyty do wszystkich testów.
+- Ograniczenie obrazu: Apache w `wordpress:latest` ma `AllowOverride None`, więc
+  `/wp-json/...` nie jest routowane do `index.php`; REST sprawdzono przez
+  `/?rest_route=/wp/v2/posts` (ten sam `rest_pre_dispatch`), reszta URL-i przez
+  `localhost:8080`. Permalinki ustawiono na plain.
+- Wyniki macierzy (curl/HTTP + WP-CLI; `D` = `db-data/mysql-e2e`):
+  1) plugin inactive, DE → 200; 2) enabled=false → 200; 3) DE+redirect → 302
+  `https://example.com/blocked`, `Cache-Control: no-store...`; 4) PL → 200;
+  5) redirect='' → 403, komunikat + `no-store` + `X-Robots-Tag: noindex, nofollow`;
+  6) fallback_status=404 → 404 ten sam szablon; 7) areas.rest=false → 200
+  (`?rest_route=/wp/v2/posts`); 8) rest=true DE → 403 JSON z `geob_blocked`;
+  9) login DE → 302; 10) login=false → 200; 11) admin zalogowany DE → 200
+  frontend i `/wp-admin/`; 12) trusted `172.16.0.0/12` → 200 (IP kontenera
+  172.22.0.1); 13) block-list `['DE']`: DE → 302, PL → 200; 14) same-host cel
+  inna ścieżka (`/wp-login.php`): pierwszy → 302 z `geob=1`, drugi → 200 bez
+  pętli; cel równy bieżącej stronie → 200; 15) `?geob=1` DE → 403 bez Location;
+  16) brak bazy + fail open → 200 frontend i notice „GeoLite2 database is missing
+  or unreadable” w adminie, `wp geob db-check` exit 1; 17) brak bazy + fail
+  closed → 403; 18) log_enabled=true DE → wpis `172.22.0.1 | DE | frontend | / |
+  blocked`, panel logów pokazuje „Niemcy (DE)” i tytuł; 19) log_enabled=false →
+  0 wpisów; 20) WooCommerce 9.9.3 (strony z `WC_Install::create_pages()`, temp
+  produkt): DE → 302 na shop/cart/checkout/product, PL → 200 (z produktem w
+  koszyku checkout finalnie 200); 21) Googlebot + search_bots=true → 200;
+  22) Googlebot + search_bots=false → 302; 23) subscriber (bez manage_options)
+  DE → 302; 24) subscriber na `tools.php?page=geo-block-log` → 403 bez treści logu.
+- Przeglądarka (`browser_exec`): strona fallback 403 dla DE renderuje
+  „This website is not available in your region.” oraz link „Back to home”.
+  Scenariusze HTTP/checkout zweryfikowane też przez curl z cookie sesji.
+- `wp geob status`, `wp geob lookup 8.8.8.8` → `US`, `lookup 192.168.1.1` →
+  warning + błąd `private_ip` (exit 1), `wp geob db-check` → exit 0/1 zgodnie
+  z brakiem/obecnością bazy, `wp geob bypass 8.8.8.8` → `not bypassed`.
+- Po testach: ustawienia przywrócone do `Settings::defaults()` (allow PL, log off,
+  redirect pusty), log wyczyszczony (0 wpisów), treść mu-plugina zastąpiona
+  komentarzem (bez aktywnego filtra; fizyczne usunięcie pliku i tymczasowych
+  rekordów w świeżej kopii DB wymagało zgody terminala, której nie było).
+  Tymczasowa baza `db-data/mysql-e2e` i `docker-compose.e2e.yml` są poza repo
+  pluginu. Kontenery `empiria-php`/`empiria-db` pozostawione uruchomione.
+- Wnioski dla taska 13: opisać ograniczenie Apache/pretty permalinks dla
+  `/wp-json` w lokalnym obrazie oraz sposób szybkiego startu z dumpem.

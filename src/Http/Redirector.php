@@ -124,6 +124,7 @@ final class Redirector {
 			: $target;
 
 		nocache_headers();
+		header( 'Cache-Control: no-store, no-cache, must-revalidate, max-age=0' );
 		// phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- Target is validated above and external hosts are explicitly allowed by D14.
 		wp_redirect( $final, 302 );
 		exit;
