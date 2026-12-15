@@ -44,4 +44,5 @@ if ( is_readable( $geob_autoload ) ) {
 require_once __DIR__ . '/stubs/wp-functions.php';
 require_once __DIR__ . '/stubs/wp-admin.php';
 require_once __DIR__ . '/stubs/wp-db.php';
+require_once __DIR__ . '/stubs/wp-cli.php';
 

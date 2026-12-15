@@ -1,6 +1,6 @@
 # Task 10 — Diagnostyka: admin notices i WP-CLI
 
-Status: todo · Budżet: ~16k tokenów · Zależności: 09
+Status: done · Budżet: ~16k tokenów · Zależności: 09
 
 ## Cel
 Administrator zawsze wie, czy plugin działa i czego mu brakuje: brak vendora, brak/stara
@@ -55,3 +55,31 @@ więc wiek pliku musi być widoczny. D1: login domyślnie włączony, co grozi o
 - Notice krytyczne nie mogą być dismissible — inaczej znikną i nikt nie zauważy blokady.
 - Nie dodawaj przycisku „pobierz bazę” — Q14 wyklucza automatyczne pobieranie.
 - Komendy CLI muszą działać przy wyłączonym pluginie (status ma pokazywać `enabled=false`).
+
+## Realizacja (notatki)
+
+- `Admin\AdminNotice`: hooki `admin_notices` i `network_admin_notices`, render tylko dla
+  `manage_options`. Notice krytyczne (bez `is-dismissible`): brak
+  `vendor/autoload.php`, brak/nieczytelna baza z linkiem do ustawień, `fail_mode=closed`
+  + brak bazy (komunikat o blokadzie ruchu spoza bypassu). Warningi (dismissible):
+  baza starsza niż 30 dni (wiek + data `gmdate` z `modified_at`) i włączony obszar
+  `login` z pustą listą zaufanych IP. Wszystkie teksty przez i18n, wyjście escapowane,
+  klasy `notice notice-error|warning`.
+- `Cli\Command`: `register()` woła `WP_CLI::add_command('geob', self::class)` pod
+  `defined('WP_CLI')`. Komendy: `status` (tabela przez `WP_CLI\Utils\format_items`:
+  enabled, mode, liczba krajów, włączone obszary, fail_mode, bypass botów, ścieżka bazy,
+  wiek, isFresh, vendor, liczba wpisów w logu), `lookup <ip>` (walidacja
+  `IpMatcher::normalize`, ostrzeżenie dla prywatnego IP, kraj albo `WP_CLI::error`
+  z `lastError()`), `db-check` (ścieżka, istnienie, czytelność, `isAllowedPath`
+  — poza uploads też problem, wiek + warning >30 dni, testowy lookup `8.8.8.8`,
+  `WP_CLI::error` => kod 1 przy problemie), `clear-log [--older-than=<dni>]`
+  (`WP_CLI::confirm`, truncte albo `deleteOlderThan`), `bypass <ip>`
+  (`BypassChecker` z kontekstem bez capability/UA, więc liczy tylko trusted IP/filtr).
+- `Plugin::boot()` rejestruje `AdminNotice::register()` i `Command::register()`.
+- Testy: `AdminNoticeTest` (6 metod, w tym subprocess z brakującym vendorem w
+  `GEOB_DIR`), `CommandTest` (5 metod: status, lookup, db-check z realnym fixture
+  jeśli jest, clear-log, bypass). Stub `tests/stubs/wp-cli.php` z `WP_CLI` i
+  `WP_CLI\Utils\format_items`.
+- Weryfikacja: `php -l` czysty, `phpcs` 0 błędów / 0 ostrzeżeń, 165 testów zielonych
+  na PHP 8.1 i 8.5. Realne `wp geob …` i usunięcie `vendor/`/`.mmdb` na stacku WP:
+  task 12.
