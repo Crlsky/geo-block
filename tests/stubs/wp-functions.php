@@ -238,6 +238,123 @@ function wp_parse_url( string $url, int $component = -1 ): mixed {
 }
 
 /**
+ * Returns the site home URL.
+ *
+ * @param string $path Optional path relative to home.
+ *
+ * @return string
+ */
+function home_url( string $path = '' ): string {
+	$base = isset( $GLOBALS['geob_test_home_url'] ) ? (string) $GLOBALS['geob_test_home_url'] : 'http://example.test';
+
+	if ( '' === $path ) {
+		return $base;
+	}
+
+	return rtrim( $base, '/' ) . '/' . ltrim( $path, '/' );
+}
+
+/**
+ * Removes a trailing slash.
+ *
+ * @param string $value Value.
+ *
+ * @return string
+ */
+function untrailingslashit( string $value ): string {
+	return rtrim( $value, '/\\' );
+}
+
+/**
+ * Appends query arguments to a URL.
+ *
+ * @param string $key   Query key.
+ * @param string $value Query value.
+ * @param string $url   Base URL.
+ *
+ * @return string
+ */
+function add_query_arg( string $key, string $value, string $url ): string {
+	$fragment = '';
+	$hash     = strpos( $url, '#' );
+
+	if ( false !== $hash ) {
+		$fragment = substr( $url, $hash );
+		$url      = substr( $url, 0, $hash );
+	}
+
+	$separator = str_contains( $url, '?' ) ? '&' : '?';
+
+	return $url . $separator . rawurlencode( $key ) . '=' . rawurlencode( $value ) . $fragment;
+}
+
+/**
+ * Locates a template in the active theme or child theme.
+ *
+ * @param string|array<int, string> $template_names Template name(s).
+ *
+ * @return string Empty string when no theme template exists.
+ */
+function locate_template( string|array $template_names ): string {
+	unset( $template_names );
+
+	return isset( $GLOBALS['geob_test_locate_template'] ) ? (string) $GLOBALS['geob_test_locate_template'] : '';
+}
+
+/**
+ * Returns site information.
+ *
+ * @param string $show Information key.
+ *
+ * @return string
+ */
+function get_bloginfo( string $show = '' ): string {
+	$defaults = array(
+		'name'     => 'Example Site',
+		'language' => 'en-US',
+	);
+
+	return (string) $GLOBALS['geob_test_bloginfo'][ $show ] ?? $defaults[ $show ] ?? '';
+}
+
+/**
+ * Sets the HTTP status header.
+ *
+ * @param int $code Status code.
+ *
+ * @return void
+ */
+function status_header( int $code ): void {
+	$GLOBALS['geob_test_status_header'] = $code;
+}
+
+/**
+ * Sends no-cache headers.
+ *
+ * @return void
+ */
+function nocache_headers(): void {
+	$GLOBALS['geob_test_nocache_headers'] = true;
+}
+
+/**
+ * Redirects the browser to a URL.
+ *
+ * @param string $location Target URL.
+ * @param int    $status   HTTP status.
+ *
+ * @return bool
+ */
+function wp_redirect( string $location, int $status = 302 ): bool {
+	$GLOBALS['geob_test_redirect'] = array(
+		'location' => $location,
+		'status'   => $status,
+	);
+
+	return true;
+}
+
+/**
  * Appends a trailing slash.
  *
  * @param string $value Path.

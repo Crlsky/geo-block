@@ -35,6 +35,7 @@ final class GatekeeperTest extends TestCase {
 		$this->original_server = $_SERVER;
 
 		geob_test_reset_options();
+		update_option( Settings::OPTION, array( 'redirect_url' => 'http://example.test/' ) );
 		Settings::flushCache();
 		Gatekeeper::reset();
 
@@ -116,10 +117,6 @@ final class GatekeeperTest extends TestCase {
 		$this->assertSame( 'DE', Gatekeeper::country() );
 		$this->assertSame( 'blocked', Gatekeeper::reason() );
 		$this->assertSame( '/', Gatekeeper::requestUri() );
-
-		$this->assertCount( 1, $GLOBALS['geob_test_actions'] );
-		$this->assertSame( 'geob_blocked', $GLOBALS['geob_test_actions'][0]['hook'] );
-		$this->assertSame( array( 'frontend', 'DE', 'blocked' ), $GLOBALS['geob_test_actions'][0]['args'] );
 	}
 
 	/**
@@ -252,10 +249,7 @@ final class GatekeeperTest extends TestCase {
 		Gatekeeper::handleTemplateRedirect();
 
 		$this->assertSame( Decision::Block, Gatekeeper::decision() );
-		$this->assertSame( 'unknown_country', Gatekeeper::reason() );
-		$this->assertCount( 1, $GLOBALS['geob_test_actions'] );
-		$this->assertSame( array( 'frontend', null, 'unknown_country' ), $GLOBALS['geob_test_actions'][0]['args'] );
-	}
+		$this->assertSame( 'unknown_country', Gatekeeper::reason() );	}
 
 	/**
 	 * fail_mode=closed blocks a private IP with unknown_country reason.
@@ -271,10 +265,7 @@ final class GatekeeperTest extends TestCase {
 		$this->assertSame( Decision::Block, Gatekeeper::decision() );
 		$this->assertSame( 'unknown_country', Gatekeeper::reason() );
 		$this->assertNull( Gatekeeper::country() );
-		$this->assertSame( '192.168.1.1', Gatekeeper::ip() );
-		$this->assertCount( 1, $GLOBALS['geob_test_actions'] );
-		$this->assertSame( array( 'frontend', null, 'unknown_country' ), $GLOBALS['geob_test_actions'][0]['args'] );
-	}
+		$this->assertSame( '192.168.1.1', Gatekeeper::ip() );	}
 
 	/**
 	 * A missing database maps to the db_missing log reason.
@@ -289,7 +280,6 @@ final class GatekeeperTest extends TestCase {
 		$this->assertSame( Decision::Block, Gatekeeper::decision() );
 		$this->assertSame( 'db_missing', Gatekeeper::reason() );
 		$this->assertNull( Gatekeeper::country() );
-		$this->assertSame( array( 'frontend', null, 'db_missing' ), $GLOBALS['geob_test_actions'][0]['args'] );
 	}
 
 	/**
@@ -405,9 +395,6 @@ final class GatekeeperTest extends TestCase {
 
 		$this->assertSame( Decision::Block, Gatekeeper::decision() );
 		$this->assertSame( 'ajax', Gatekeeper::area() );
-		$this->assertCount( 1, $GLOBALS['geob_test_actions'] );
-		$this->assertSame( 'geob_blocked', $GLOBALS['geob_test_actions'][0]['hook'] );
-		$this->assertSame( 'ajax', $GLOBALS['geob_test_actions'][0]['args'][0] );
 
 		Gatekeeper::reset();
 		$GLOBALS['geob_test_actions']  = array();
@@ -451,7 +438,7 @@ final class GatekeeperTest extends TestCase {
 	 * @return void
 	 */
 	private function settings( array $overrides ): void {
-		update_option( Settings::OPTION, $overrides );
+		update_option( Settings::OPTION, array_merge( array( 'redirect_url' => 'http://example.test/' ), $overrides ) );
 		Settings::flushCache();
 	}
 

@@ -1,6 +1,6 @@
 # Task 08 — Odpowiedź: redirect 302 i fallback 403
 
-Status: todo · Budżet: ~16k tokenów · Zależności: 07
+Status: done · Budżet: ~16k tokenów · Zależności: 07
 
 ## Cel
 Zablokowane żądanie kończy się przewidywalnie: redirect 302 na URL z ustawień, a gdy URL
@@ -63,3 +63,34 @@ bezpiecznik. D12: brak cookie, `Cache-Control: no-store`.
 - Nie dodawaj `exit` w testach jednostkowych — `redirect()` testuj przez `wp_redirect` mock
   lub testy e2e (task 12).
 - Szablon nie może wywoływać `get_header()` — awaria motywu nie może psuć komunikatu.
+
+## Realizacja (notatki)
+
+- `Http\Redirector`: `target()` filtruje `Settings::redirectUrl()` przez
+  `geob_redirect_url` i wymaga `http`/`https` z hostem; `isSameTarget()` porównuje
+  host z efektywnym portem (domyślne 80/443) z `home_url()` oraz zdekodowane ścieżki
+  bez końcowego slasha, z pominięciem query; `redirect()` dokłada `geob=1` tylko dla
+  celu w tej samej domenie, wywołuje `nocache_headers()`, `wp_redirect( $url, 302 )`
+  i `exit`. `wp_redirect` świadomie zamiast `wp_safe_redirect` (D14, z komentarzem
+  `phpcs:ignore`).
+- `Http\Responder`: kolejność `blocked()`: wykluczenie ścieżki celu same-host
+  (powrót bez odpowiedzi — strona celu jest dostępna) → `do_action('geob_blocked')`
+  → `geob=1` lub brak celu => `renderError()` → redirect. `renderError()` ustawia
+  status z `Settings::fallbackStatus()`, `nocache_headers()`, `X-Robots-Tag:
+  noindex, nofollow`, `Content-Type: text/html; charset=utf-8`, komunikat przez
+  `geob_blocked_message`, include szablonu i `exit`. `templatePath()` bierze
+  `locate_template('geo-block/blocked.php')` z fallbackiem do `templates/blocked.php`
+  i filtrem `geob_blocked_template`.
+- `templates/blocked.php`: samodzielny HTML5 z escapowaniem (`esc_html`, `esc_attr`,
+  `esc_url`), `lang` z `get_bloginfo('language')`, minimalne style inline i link do
+  strony głównej; bez `get_header()` i `wp_head()`.
+- `Plugin.php` nie wymagał zmiany — `Gatekeeper` od taska 07 woła `Responder::blocked()`,
+  więc podmiana placeholdera na pełną implementację podłączyła odpowiedź.
+- Stuby testowe: `home_url`, `untrailingslashit`, `add_query_arg`, `locate_template`,
+  `get_bloginfo`, `status_header`, `nocache_headers`, `wp_redirect`.
+- Testy: `RedirectorTest` (4 metody: walidacja celu, filtr, porównanie same-host,
+  porty) i `ResponderTest` (7 metod: ścieżka szablonu, redirect zewnętrzny i same-host
+  z `geob=1`, wykluczenie celu, fallback 404, bezpiecznik `geob=1`, escapowanie
+  szablonu; gałęzie z `exit` uruchamiane w procesie potomnym).
+- Weryfikacja: `php -l` czysty, `phpcs` 0 błędów / 0 ostrzeżeń, 134 testy zielone na
+  PHP 8.1 i 8.5. Pełny przepływ HTTP w przeglądarce pozostaje w tasku 12.
