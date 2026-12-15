@@ -1,6 +1,6 @@
 # Task 06 — Obszary żądania i silnik reguł
 
-Status: todo · Budżet: ~22k tokenów · Zależności: 05
+Status: done · Budżet: ~22k tokenów · Zależności: 05
 
 ## Cel
 Żądanie HTTP jest klasyfikowane do obszaru (frontend, WooCommerce, AJAX, REST, login,
@@ -66,3 +66,28 @@ ale obszar bywa znany dopiero na `template_redirect` (tagi warunkowe) — dlateg
 - Nie dodawaj tu zapytań do bazy ani `get_option` — konfiguracja wchodzi parametrem.
 - WooCommerce: jeśli funkcje WC nie istnieją, obszar `woocommerce` nigdy nie wystąpi.
 - REST: decyzja o 403 zamiast redirectu należy do warstwy odpowiedzi (task 08), nie tutaj.
+
+## Realizacja (notatki)
+
+- `Rules\Decision`: enum string `allow` / `block` / `unknown`; `RuleEvaluator` zwraca
+  na razie tylko `Allow` lub `Block` — `Unknown` zostaje w kontrakcie dla warstwy
+  wyżej (decyzje odroczone), zgodnie z przypadkami z zadania.
+- `Rules\RequestContext`: readonly value object z polami z zadania; flagi mają
+  domyślnie `false`, a `requestUri` `''`, więc testy mogą ustawiać tylko potrzebne
+  nazwane argumenty. Budowa z funkcji WordPress (`fromWordPress()`) zostaje w tasku 07.
+- `Rules\AreaResolver`: czysta funkcja po flagach; priorytet
+  rest → ajax → cron → login → admin → sitemap → feeds → woocommerce → frontend.
+- `Rules\RuleEvaluator`: kraj i lista normalizowane (`trim` + uppercase), pusta lista
+  w trybie allow blokuje wszystkich, w trybie block przepuszcza wszystkich; nieznany
+  tryb traktowany jak allow; `fail_mode=closed` (bez względu na wielkość liter) blokuje
+  nieznany kraj, każda inna wartość przepuszcza; wpisy listy inne niż string są ignorowane.
+- `phpcs.xml.dist`: wyłączone dwa snify `ValidVariableName` (VariableNotSnakeCase
+  i UsedPropertyNotSnakeCase) z komentarzem — nazwy pól w `RequestContext`
+  i parametry `RuleEvaluator` są częścią API z zadania (isRest, requestUri,
+  allowedOrBlocked, failMode) i idą za camelCase z D11, jak wcześniej metody.
+- Testy: `AreaResolverTest` (4 metody: default frontend, każda flaga osobno, pełna
+  kolejność priorytetów, rest ponad ajax+admin) i `RuleEvaluatorTest` (8 metod,
+  w tym przykłady ręczne z zadania, pusta lista, wielkość liter, nieznany tryb,
+  nie-stringowe wpisy listy).
+- Weryfikacja: `php -l` czysty, `phpcs` 0 błędów / 0 ostrzeżeń, 95 testów zielonych
+  na PHP 8.1 i 8.5.
