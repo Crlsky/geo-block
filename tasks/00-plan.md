@@ -83,9 +83,9 @@ Suma ~264k tokenów pracy agenta; każde zadanie poniżej limitu 40k.
 - [x] 09 Logowanie — zmergowany do `main` (merge lokalny)
 - [x] 10 Diagnostyka i CLI — zmergowany do `main` (merge lokalny)
 - [x] 11 Testy jednostkowe — zmergowany do `main` (merge lokalny)
-- [x] 12 E2E weryfikacja — gotowe na branchu `task-12-e2e-weryfikacja` (24 scenariusze + browser);
-  czeka na merge
-- [ ] 13 Dokumentacja
+- [x] 12 E2E weryfikacja — zmergowany do `main` (merge lokalny)
+- [x] 13 Dokumentacja — gotowe na branchu `task-13-dokumentacja` (README, POT/PL, LICENSE,
+  CHANGELOG, deinstalacja, 168 testów); tag `v0.1.0`
 
 ## Ryzyka przekrojowe
 

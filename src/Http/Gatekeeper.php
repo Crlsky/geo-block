@@ -276,6 +276,7 @@ final class Gatekeeper {
 
 		if ( null === $ip ) {
 			$decision       = RuleEvaluator::evaluate( null, Settings::mode(), Settings::countries(), Settings::failMode() );
+			$decision       = self::applyDecisionFilter( $decision, $area );
 			self::$decision = $decision;
 			self::$reason   = Decision::Block === $decision ? 'unknown_country' : null;
 
@@ -291,6 +292,7 @@ final class Gatekeeper {
 		$error          = $resolver->lastError();
 		self::$country  = $country;
 		$decision       = RuleEvaluator::evaluate( $country, Settings::mode(), Settings::countries(), Settings::failMode() );
+		$decision       = self::applyDecisionFilter( $decision, $area );
 		self::$decision = $decision;
 
 		if ( Decision::Allow === $decision ) {
@@ -302,6 +304,26 @@ final class Gatekeeper {
 			: 'blocked';
 
 		return $decision;
+	}
+
+	/**
+	 * Applies the geob_decision filter with a type-safe fallback.
+	 *
+	 * @param Decision $decision Rule decision.
+	 * @param string   $area     Protected area name.
+	 *
+	 * @return Decision
+	 */
+	private static function applyDecisionFilter( Decision $decision, string $area ): Decision {
+		/**
+		 * Filters the final decision for a request area.
+		 *
+		 * @param Decision $decision Rule decision.
+		 * @param string   $area     Protected area name.
+		 */
+		$filtered = apply_filters( 'geob_decision', $decision, $area );
+
+		return $filtered instanceof Decision ? $filtered : $decision;
 	}
 
 	/**

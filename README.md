@@ -3,9 +3,9 @@
 Plugin WordPressa ograniczający dostęp do serwisu na podstawie kraju geolokalizacji IP.
 Kraj ustalany z lokalnej bazy MaxMind GeoLite2 — bez zewnętrznych API i bez limitów zapytań.
 
-> **Status:** wersja 0.1.0 w przygotowaniu. Plan realizacji i zadania: [`tasks/00-plan.md`](tasks/00-plan.md),
-> pełna specyfikacja i decyzje: [`HERMES.md`](HERMES.md). Ten dokument opisuje stan docelowy;
-> sekcje oznaczone „(plan)” powstaną w zadaniach 01–13.
+> **Status:** wersja 0.1.0. Plan realizacji i zadania: [`tasks/00-plan.md`](tasks/00-plan.md),
+> pełna specyfikacja i decyzje: [`HERMES.md`](HERMES.md), historia zmian:
+> [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Funkcje
 
@@ -24,6 +24,8 @@ Kraj ustalany z lokalnej bazy MaxMind GeoLite2 — bez zewnętrznych API i bez l
 
 - WordPress ≥ 6.4 (testowane na 6.7.2), PHP ≥ 8.1 (produkcja: 8.3).
 - Composer do instalacji zależności (albo gotowy katalog `vendor/` w paczce).
+  Repozytorium nie zawiera `vendor/` — przy wdrożeniu uruchom `composer install --no-dev --optimize-autoloader`
+  lub zbuduj paczkę release z katalogiem `vendor/`.
 - Baza **GeoLite2-Country** w formacie `.mmdb` — darmowa, wymaga konta MaxMind
   (licencja GeoLite2 EULA).
 
@@ -47,6 +49,7 @@ Kraj ustalany z lokalnej bazy MaxMind GeoLite2 — bez zewnętrznych API i bez l
    Ścieżkę można zmienić w ustawieniach.
 
 4. Aktywuj plugin w panelu (**Wtyczki → Wtyczki**) lub `wp plugin activate geo-block`.
+   Aktywacja tworzy tabelę logu `{prefix}geob_log` oraz codzienny cron `geob_daily_cleanup`.
 5. Przejdź do **Ustawienia → Geo Block**.
 
 ## Pierwsza konfiguracja — kolejność ma znaczenie
@@ -109,27 +112,37 @@ Po zapisaniu sprawdź panel: pokazuje status bazy i ostrzeżenia.
 ## Filtry
 
 ```php
-add_filter( 'geob_settings', fn( array $s ): array => $s );            // nadpisanie ustawień
-add_filter( 'geob_client_ip', fn( ?string $ip ): ?string => $ip );     // źródło IP
+add_filter( 'geob_settings', fn( array $s ): array => $s );                    // nadpisanie ustawień
+add_filter( 'geob_client_ip', fn( ?string $ip, string $raw ): ?string => $ip, 10, 2 ); // źródło IP
 add_filter( 'geob_resolved_country', fn( ?string $c, string $ip ) => $c, 10, 2 );
 add_filter( 'geob_decision', fn( $decision, string $area ) => $decision, 10, 2 );
 add_filter( 'geob_redirect_url', fn( string $url ): string => $url );
 add_filter( 'geob_bypass', fn( bool $bypass, string $ip, string $area ) => $bypass, 10, 3 );
 add_filter( 'geob_log_entry', fn( array $entry ): array => $entry );
 add_filter( 'geob_blocked_template', fn( string $path ): string => $path );
+add_filter( 'geob_blocked_message', fn( string $message ): string => $message );
 ```
 
-Szablon strony blokady można nadpisać w motywie: `your-theme/geo-block/blocked.php`.
+`geob_resolved_country` dostaje wynik lookupu (także `null`) i znormalizowany IP — działa
+również przy braku bazy i dla IP prywatnych, więc nadaje się do testów integracyjnych.
+`geob_decision` przyjmuje i zwraca `GeoBlock\Rules\Decision` (`Allow`/`Block`).
+
+Szablon strony blokady można nadpisać w motywie: `your-theme/geo-block/blocked.php`
+(fallback: `templates/blocked.php` w pluginie).
 
 ## WP-CLI
 
 ```bash
-wp geob status              # stan pluginu, baza, vendor, liczba wpisów w logu
-wp geob lookup 8.8.8.8      # kraj dla IP (albo powód błędu)
-wp geob db-check            # walidacja pliku bazy; kod wyjścia 1 przy problemie
-wp geob bypass 203.0.113.10 # czy IP jest przepuszczane
-wp geob clear-log           # czyszczenie logu (z potwierdzeniem)
+wp geob status                        # stan pluginu, baza, vendor, liczba wpisów w logu
+wp geob lookup 8.8.8.8                # kraj dla IP (albo powód błędu)
+wp geob db-check                      # walidacja pliku bazy; kod wyjścia 1 przy problemie
+wp geob bypass 203.0.113.10           # czy IP jest przepuszczane
+wp geob clear-log                     # czyszczenie całego logu (z potwierdzeniem)
+wp geob clear-log --older-than=30 --yes
 ```
+
+`status` działa również przy wyłączonym pluginie (pokazuje `Enabled: no`), a `db-check`
+nie tworzy katalogu ani pliku — tylko czyta. `clear-log` bez `--yes` pyta o potwierdzenie.
 
 ## Aktualizacja bazy GeoIP
 
@@ -145,6 +158,13 @@ Log jest **domyślnie wyłączony**. Po włączeniu zapisuje pełny adres IP, kr
 cronem. Deinstalacja usuwa tabelę i opcje. Włączenie logu oznacza przetwarzanie danych
 osobowych — uwzględnij to w polityce prywatności.
 
+## Deinstalacja
+
+Deinstalacja wtyczki (**Wtyczki → Usuń**) usuwa opcję `geob_settings`, wersje schematu,
+tabelę `{prefix}geob_log` oraz zaplanowane zadanie `geob_daily_cleanup`. Wgrany plik
+`.mmdb` w `wp-content/uploads/geo-block/` zostaje — to dane właściciela serwisu, usuń go
+ręcznie, jeśli nie jest już potrzebny. Dezaktywacja zostawia tabelę i logi na miejscu.
+
 ## Testy
 
 ```bash
@@ -154,7 +174,17 @@ docker compose exec php sh -lc 'cd /var/www/html/wp-content/plugins/geo-block &&
 docker compose exec php sh -lc 'cd /var/www/html/wp-content/plugins/geo-block && vendor/bin/phpcs'
 ```
 
-Testy e2e (przeglądarka + WooCommerce): `tasks/12-e2e-weryfikacja.md`.
+Bez Composera na hoście testy i PHPCS uruchomisz w obrazach Dockera — pełne komendy są
+w [`tests/README.md`](tests/README.md). Testy jednostkowe nie wymagają WordPressa i nie
+piszą do `wp-content/uploads`; realny lookup testuje opcjonalny plik
+`db/GeoLite2-Country.mmdb` (ignorowany przez git).
+
+Testy e2e (przeglądarka + WooCommerce) i wyniki macierzy 24 scenariuszy:
+`tasks/12-e2e-weryfikacja.md`. Uwagi o lokalnym obrazie `wordpress:latest`: Apache ma
+`AllowOverride None`, więc ładne permalinki i `/wp-json/...` wymagają konfiguracji Apache
+albo użycia `?rest_route=/wp/v2/posts`; stara baza MySQL 9.2 nie startuje pod
+`mysql:latest` (26.10) — do testów użyto świeżego katalogu danych i importu
+`db-data/empiria.sql`.
 
 ## Struktura
 
@@ -168,9 +198,11 @@ src/Http/            gatekeeper, bypass, redirect
 src/Log/             tabela logów, retencja
 src/Admin/           panel ustawień, notices, podgląd logów
 src/Cli/             WP-CLI
+src/Support/         sprawdzenie wymagań PHP/WP
 templates/blocked.php
-tests/               PHPUnit (czysta logika)
-tasks/               plan realizacji
+tests/               PHPUnit (czysta logika) + stuby WP
+languages/           POT + tłumaczenie pl_PL
+tasks/               plan realizacji i raporty zadań
 ```
 
 ## Ograniczenia
