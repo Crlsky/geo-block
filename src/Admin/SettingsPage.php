@@ -213,6 +213,11 @@ final class SettingsPage {
 				submit_button();
 				?>
 			</form>
+			<p>
+				<a href="<?php echo esc_url( admin_url( 'tools.php?page=' . LogPage::SLUG ) ); ?>">
+					<?php esc_html_e( 'View block log', 'geo-block' ); ?>
+				</a>
+			</p>
 		</div>
 		<?php
 	}

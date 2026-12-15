@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace GeoBlock\Http;
 
+use GeoBlock\Log\Logger;
 use GeoBlock\Settings\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -48,6 +49,14 @@ final class Responder {
 		 * @param string      $reason  Block reason for logging.
 		 */
 		do_action( 'geob_blocked', $area, $country, $reason );
+
+		Logger::log(
+			array(
+				'area'    => $area,
+				'country' => $country ?? '',
+				'reason'  => $reason,
+			)
+		);
 
 		if ( self::hasLoopMarker() || null === $target ) {
 			self::renderError();
