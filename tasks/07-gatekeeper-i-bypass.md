@@ -1,6 +1,6 @@
 # Task 07 — Gatekeeper i wyjątki
 
-Status: todo · Budżet: ~24k tokenów · Zależności: 06
+Status: done · Budżet: ~24k tokenów · Zależności: 06
 
 ## Cel
 Plugin faktycznie egzekwuje reguły na froncie: IP → kraj → bypass → decyzja → akcja.
@@ -68,3 +68,45 @@ Bypass sprawdzamy **przed** lookupem GeoIP, żeby nie płacić za odczyt bazy dl
 - Bypass dla botów jest celowo „słaby” (UA), domyślnie **włączony** (decyzja właściciela:
   boty przepuszczane) — opis w README; test e2e: UA Googlebot + kraj DE → 200.
 - Jeśli `Settings::enabled()` jest false, nie ładuj nawet klasy resolvera — wymóg wydajności.
+
+## Realizacja (notatki)
+
+- `Http\Gatekeeper`: `boot()` rejestruje `template_redirect` p0, `init` p1 (tylko
+ ajax/cron), `login_init`, `admin_init` i filtr `rest_pre_dispatch` (1 arg).
+  `evaluate()` trzyma kolejność: enabled → obszar → IP → bypass → kraj → reguła;
+  wyłączony plugin/obszar i bypass nie wołają resolvera ani filtra kraju. Stan
+  (`ip`, `country`, `area`, `decision`, `reason`, `requestUri`) jest dostępny przez
+  gettery `ip()`, `country()`, `area()`, `decision()`, `reason()`, `requestUri()`;
+  `reset()` czyści stan dla testów i długich procesów. Resolver (`MaxMindResolver`)
+  jest tworzony leniwie raz na żądanie.
+- Powody w stanie pod logowanie: `blocked` (znany kraj w regule), `unknown_country`
+  (brak kraju/IP prywatne/not_found/invalid_ip), `db_missing` (brak pliku, uszkodzona
+  baza, brak vendora). Brak IP i kraj nieznany rozstrzyga `fail_mode` przez
+  `RuleEvaluator`; przy `Allow` `reason` jest `null`.
+- REST: `handleRest()` przy blokadzie zwraca `WP_Error('geob_blocked', …,
+  ['status' => 403])` i nie woła Respondera; przy `Allow` oddaje oryginalny `$result`.
+  To realizuje D2 niezależnie od warstwy odpowiedzi z taska 08.
+- `Http\BypassChecker`: kolejność filtr `geob_bypass( false, $ip, $area )` → boty
+  (substring UA bez względu na wielkość liter: googlebot, bingbot, duckduckbot,
+  yandex, applebot, baidu) → zalogowany z capability → zaufane IP/CIDR. Kontekst
+  testowy (`$context`): `user_agent`, `logged_in`, `can_bypass`.
+- `Rules\RequestContext::fromWordPress()`: flagi z `is_admin()`, `wp_doing_ajax()`,
+  `defined('REST_REQUEST')`, `wp_doing_cron()`, `$pagenow === 'wp-login.php'`,
+  `is_feed()`, `get_query_var('sitemap')`/`is_sitemap()`, funkcji WooCommerce
+  (z `function_exists`) i `$_SERVER['REQUEST_URI']` (przez `wp_unslash`).
+- `Http\Responder` to tymczasowy placeholder na task 07: `blocked()` emituje akcję
+  `geob_blocked( $area, $country, $reason )`; redirect 302 / fallback 403/404
+  i szablon powstają w tasku 08 (podmiana metody, nie interfejsu).
+- `Plugin::boot()` dodaje `add_action( 'plugins_loaded', [ Gatekeeper::class, 'boot' ], 10 )`.
+- Stuby testowe rozszerzone o priorytety hooków, `do_action`, `WP_Error`,
+  `is_admin`/`wp_doing_ajax`/`wp_doing_cron`/`is_feed`/`get_query_var`/`is_sitemap`,
+  funkcje WooCommerce, `is_user_logged_in` i sterowanie `current_user_can`.
+- Testy: `BypassCheckerTest` (7 metod), `RequestContextTest` (4 metody),
+  `GatekeeperTest` (17 metod: rejestracja hooków i priorytetów, stan blokady/allow,
+  REST `WP_Error` i przepuszczenie, wyłączony obszar/plugin bez lookupu, brak IP
+  z fail open/closed, mapowanie powodów, bypass filtrem/botem/logowaniem/trusted IP,
+  init tylko dla AJAX/cron, login/admin).
+- Weryfikacja: `php -l` czysty, `phpcs` 0 błędów / 0 ostrzeżeń, 123 testy zielone
+  na PHP 8.1 i 8.5. Pełne scenariusze HTTP (302/403/200 w przeglądarce) czekają na
+  `Responder` z taska 08 i e2e z taska 12; ścieżka REST ma już zweryfikowany
+  `WP_Error` 403 w testach.

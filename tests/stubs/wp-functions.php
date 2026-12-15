@@ -258,3 +258,108 @@ function trailingslashit( string $value ): string {
 function absint( mixed $value ): int {
 	return abs( (int) $value );
 }
+
+/**
+ * Whether the current request targets wp-admin.
+ *
+ * @return bool
+ */
+function is_admin(): bool {
+	return ! empty( $GLOBALS['geob_test_is_admin'] );
+}
+
+/**
+ * Whether the current request is admin-ajax.php.
+ *
+ * @return bool
+ */
+function wp_doing_ajax(): bool {
+	return ! empty( $GLOBALS['geob_test_is_ajax'] );
+}
+
+/**
+ * Whether the current request is wp-cron.php.
+ *
+ * @return bool
+ */
+function wp_doing_cron(): bool {
+	return ! empty( $GLOBALS['geob_test_is_cron'] );
+}
+
+/**
+ * Whether the current request is a feed.
+ *
+ * @return bool
+ */
+function is_feed(): bool {
+	return ! empty( $GLOBALS['geob_test_is_feed'] );
+}
+
+/**
+ * Returns a query variable.
+ *
+ * @param string $key Variable name.
+ *
+ * @return mixed
+ */
+function get_query_var( string $key ): mixed {
+	if ( 'sitemap' === $key && isset( $GLOBALS['geob_test_sitemap'] ) ) {
+		return $GLOBALS['geob_test_sitemap'];
+	}
+
+	return '';
+}
+
+/**
+ * Whether the current request is a sitemap.
+ *
+ * @return bool
+ */
+function is_sitemap(): bool {
+	return ! empty( $GLOBALS['geob_test_is_sitemap'] );
+}
+
+/**
+ * Whether the current request is a WooCommerce request.
+ *
+ * @return bool
+ */
+function is_woocommerce(): bool {
+	return ! empty( $GLOBALS['geob_test_is_woocommerce'] );
+}
+
+/**
+ * Whether the current request is the cart page.
+ *
+ * @return bool
+ */
+function is_cart(): bool {
+	return ! empty( $GLOBALS['geob_test_is_cart'] );
+}
+
+/**
+ * Whether the current request is the checkout page.
+ *
+ * @return bool
+ */
+function is_checkout(): bool {
+	return ! empty( $GLOBALS['geob_test_is_checkout'] );
+}
+
+/**
+ * Whether the current request is the account page.
+ *
+ * @return bool
+ */
+function is_account_page(): bool {
+	return ! empty( $GLOBALS['geob_test_is_account_page'] );
+}
+
+/**
+ * Whether a user is logged in.
+ *
+ * @return bool
+ */
+function is_user_logged_in(): bool {
+	return ! empty( $GLOBALS['geob_test_logged_in'] );
+}
