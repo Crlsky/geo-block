@@ -318,6 +318,73 @@ function get_bloginfo( string $show = '' ): string {
 }
 
 /**
+ * Returns the current time in WordPress format.
+ *
+ * @param string $type Type of time to return.
+ * @param bool   $gmt  Whether to use GMT.
+ *
+ * @return string
+ */
+function current_time( string $type = 'mysql', bool $gmt = false ): string {
+	unset( $gmt );
+
+	if ( isset( $GLOBALS['geob_test_current_time'] ) ) {
+		return (string) $GLOBALS['geob_test_current_time'];
+	}
+
+	if ( 'timestamp' === $type ) {
+		return gmdate( 'Y-m-d H:i:s' );
+	}
+
+	return gmdate( 'Y-m-d H:i:s' );
+}
+
+/**
+ * Records an event schedule.
+ *
+ * @param int    $timestamp Unix timestamp.
+ * @param string $recurrence Recurrence.
+ * @param string $hook Hook name.
+ *
+ * @return bool
+ */
+function wp_schedule_event( int $timestamp, string $recurrence, string $hook ): bool {
+	$GLOBALS['geob_test_scheduled'][] = array(
+		'timestamp'  => $timestamp,
+		'recurrence' => $recurrence,
+		'hook'       => $hook,
+	);
+
+	return true;
+}
+
+/**
+ * Records clearing a scheduled hook.
+ *
+ * @param string $hook Hook name.
+ *
+ * @return bool
+ */
+function wp_clear_scheduled_hook( string $hook ): bool {
+	$GLOBALS['geob_test_cleared_schedule'][] = $hook;
+
+	return true;
+}
+
+/**
+ * Records a dbDelta schema call.
+ *
+ * @param string $sql Schema SQL.
+ *
+ * @return array<int, string>
+ */
+function dbDelta( string $sql ): array {
+	$GLOBALS['geob_test_dbdelta'][] = $sql;
+
+	return array( $sql );
+}
+
+/**
  * Sets the HTTP status header.
  *
  * @param int $code Status code.

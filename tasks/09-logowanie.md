@@ -1,6 +1,6 @@
 # Task 09 — Logowanie blokad i retencja
 
-Status: todo · Budżet: ~22k tokenów · Zależności: 07
+Status: done · Budżet: ~22k tokenów · Zależności: 07
 
 ## Cel
 Opcjonalny log zablokowanych żądań w dedykowanej tabeli: pełny IP, kraj, obszar, URI, UA,
@@ -64,3 +64,41 @@ w `db-check`).
 - RODO: nie loguj nagłówków poza UA; nie loguj query stringa (może zawierać e-maile).
 - `truncate()` tylko z panelu/CLI i tylko po nonce/capability.
 - Retencja liczy się od `created_at` w UTC (`current_time('mysql', true)`).
+
+## Realizacja (notatki)
+
+- `Log\LogInstaller`: `install()` tworzy tabelę `{prefix}geob_log` przez `dbDelta()`
+  (id, created_at, ip, country, area, request_uri, user_agent, reason; klucze
+  created_at i country; InnoDB; `get_charset_collate()`), zapisuje `geob_db_version=1`;
+  `maybeUpgrade()` instaluje tylko gdy wersja w opcji jest niższa; `tableName()`.
+- `Log\Logger`: guard `Settings::logEnabled()` i `Decision::Block` z `Gatekeeper`;
+  buduje wiersz z getterów Gatekeepera (`ip`, `country`, `area`, `requestUri`,
+  `reason`), `created_at` z `current_time('mysql', true)`; URI bez query, URI i UA
+  przycinane do 255; UA przez `sanitize_text_field(wp_unslash(...))`; filtr
+  `geob_log_entry` może zmieniać tylko znane kolumny; `$wpdb->insert` z 7×`%s`,
+  wyjątki połykane. Skróty `logUnknownCountry()` i `logMissingDb()`.
+- `Log\LogRepository`: `latest()` (ORDER BY created_at DESC, id DESC, LIMIT/OFFSET),
+  `count()`, `countByCountry()` (mapa kod => liczba), `deleteOlderThan()` z cut-offem
+  UTC liczonym od `current_time` i `prepare()`, `truncate()`. Bezpośrednie zapytania
+  do własnej tabeli mają uzasadnione `phpcs:ignore` (DirectQuery/NoCaching/PreparedSQL).
+- `Log\Cleanup`: `schedule()` (`wp_schedule_event(time()+HOUR_IN_SECONDS, 'daily',
+  'geob_daily_cleanup')`), `unschedule()` (`wp_clear_scheduled_hook`), `run()` woła
+  `deleteOlderThan(Settings::retentionDays())` niezależnie od `log_enabled`.
+- `Admin\LogPage`: strona `tools.php?page=geo-block-log` (`manage_options`), 50 wpisów
+  na stronę, kolumny IP/kraj/obszar/URI/UA/data, licznik łączny i per kraj, paginacja
+  `paginate_links`, przycisk „Clear log” (POST na `admin-post.php`, action
+  `geob_clear_log`, nonce + capability w `handleClear()`); wszystko escapowane.
+  Link „View block log” dodany w panelu ustawień.
+- `Plugin.php`: aktywacja → `LogInstaller::install()` + `Cleanup::schedule()`;
+  deaktywacja → `Cleanup::unschedule()` (tabela zostaje); `plugins_loaded` →
+  `LogInstaller::maybeUpgrade()`; hook `geob_daily_cleanup` → `Cleanup::run()`;
+  `LogPage::register()`. `Responder::blocked()` woła `Logger::log()` po `do_action`
+  i przed odpowiedzią. `uninstall.php` usuwa opcje, tabelę (`DROP TABLE IF EXISTS`)
+  i cron.
+- Testy (20 nowych): `LoggerTest` (6), `LogRepositoryTest` (5), `LogLifecycleTest` (5),
+  `LogPageTest` (4); stub `GeobTestWpdb` w `tests/stubs/wp-db.php` i stuby
+  `current_time`, `wp_schedule_event`, `wp_clear_scheduled_hook`, `dbDelta`,
+  `add_management_page`, `wp_nonce_field`, `check_admin_referer`, `wp_die`,
+  `wp_safe_redirect`, `paginate_links`, `wp_kses_post`.
+- Weryfikacja: `php -l` czysty, `phpcs` 0 błędów / 0 ostrzeżeń, 154 testy zielone na
+  PHP 8.1 i 8.5. Testy integracyjne tabeli/logów w realnym WP i panelu: task 12.

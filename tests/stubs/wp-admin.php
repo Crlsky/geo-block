@@ -94,6 +94,29 @@ function add_options_page( string $page_title, string $menu_title, string $capab
 }
 
 /**
+ * Records a Tools page definition.
+ *
+ * @param string   $page_title Page title.
+ * @param string   $menu_title Menu title.
+ * @param string   $capability Capability.
+ * @param string   $menu_slug  Menu slug.
+ * @param callable $callback   Render callback.
+ *
+ * @return string
+ */
+function add_management_page( string $page_title, string $menu_title, string $capability, string $menu_slug, callable $callback ): string {
+	$GLOBALS['geob_test_management_page'] = array(
+		'page_title' => $page_title,
+		'menu_title' => $menu_title,
+		'capability' => $capability,
+		'slug'       => $menu_slug,
+		'callback'   => $callback,
+	);
+
+	return 'tools_page_' . $menu_slug;
+}
+
+/**
  * Records a registered setting.
  *
  * @param string               $group  Group name.
@@ -179,10 +202,17 @@ function settings_fields( string $group ): void {
 /**
  * Outputs a submit button.
  *
+ * @param string|null $text  Button text.
+ * @param string      $type  Button class suffix.
+ * @param string      $name  Button name attribute.
+ * @param bool        $wrap  Whether to wrap in a paragraph.
+ *
  * @return void
  */
-function submit_button(): void {
-	echo '<button type="submit" class="button button-primary">Save</button>';
+function submit_button( ?string $text = null, string $type = 'primary', string $name = 'submit', bool $wrap = true ): void {
+	unset( $type, $name, $wrap );
+	$label = $text ?? 'Save';
+	echo '<button type="submit" class="button button-primary">' . esc_html( $label ) . '</button>';
 }
 
 /**
@@ -460,6 +490,98 @@ function wp_enqueue_script( string $handle, string $src = '', array $deps = arra
  * @return void
  */
 function wp_localize_script( string $handle, string $name, array $data ): void {}
+
+/**
+ * Outputs a nonce field.
+ *
+ * @param string $action  Nonce action.
+ * @param string $name    Field name.
+ * @param bool   $referer Whether to include referer.
+ * @param bool   $display Whether to echo.
+ *
+ * @return string
+ */
+function wp_nonce_field( string $action = '-1', string $name = '_wpnonce', bool $referer = true, bool $display = true ): string {
+	unset( $referer );
+	$field = '<input type="hidden" name="' . esc_attr( $name ) . '" value="nonce-' . esc_attr( $action ) . '" />';
+
+	if ( $display ) {
+		echo $field; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
+
+	return $field;
+}
+
+/**
+ * Verifies an admin nonce.
+ *
+ * @param string $action Nonce action.
+ *
+ * @return int|false
+ */
+function check_admin_referer( string $action = '-1' ): int|false {
+	$GLOBALS['geob_test_checked_nonce'][] = $action;
+
+	return 1;
+}
+
+/**
+ * Stops execution with a message.
+ *
+ * @param string               $message Message.
+ * @param string               $title   Title.
+ * @param array<string, mixed> $args    Arguments.
+ *
+ * @return void
+ */
+function wp_die( string $message = '', string $title = '', array $args = array() ): void {
+	unset( $title );
+	$GLOBALS['geob_test_wp_die'] = array(
+		'message' => $message,
+		'code'    => $args['response'] ?? 500,
+	);
+}
+
+/**
+ * Safely redirects an admin request.
+ *
+ * @param string $location Target URL.
+ * @param int    $status   Status.
+ *
+ * @return bool
+ */
+function wp_safe_redirect( string $location, int $status = 302 ): bool {
+	$GLOBALS['geob_test_safe_redirect'] = array(
+		'location' => $location,
+		'status'   => $status,
+	);
+
+	return true;
+}
+
+/**
+ * Returns pagination links.
+ *
+ * @param array<string, mixed>|string $args Arguments.
+ *
+ * @return string
+ */
+function paginate_links( array|string $args = '' ): string {
+	unset( $args );
+
+	return isset( $GLOBALS['geob_test_paginate_links'] ) ? (string) $GLOBALS['geob_test_paginate_links'] : '';
+}
+
+/**
+ * Sanitises HTML for allowed post tags.
+ *
+ * @param string $content Content.
+ *
+ * @return string
+ */
+function wp_kses_post( string $content ): string {
+	return $content;
+}
 
 if ( ! class_exists( 'WP_Error' ) ) {
 	/**

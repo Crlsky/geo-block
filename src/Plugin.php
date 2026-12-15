@@ -9,9 +9,12 @@ declare( strict_types = 1 );
 
 namespace GeoBlock;
 
+use GeoBlock\Admin\LogPage;
 use GeoBlock\Admin\SettingsPage;
 use GeoBlock\Geo\DatabaseLocator;
 use GeoBlock\Http\Gatekeeper;
+use GeoBlock\Log\Cleanup;
+use GeoBlock\Log\LogInstaller;
 use GeoBlock\Settings\Settings;
 use GeoBlock\Support\Requirements;
 
@@ -38,8 +41,11 @@ final class Plugin {
 		add_action( 'plugins_loaded', array( self::class, 'load_textdomain' ) );
 		add_action( 'plugins_loaded', array( Settings::class, 'maybeMigrate' ) );
 		add_action( 'plugins_loaded', array( Gatekeeper::class, 'boot' ), 10 );
+		add_action( 'plugins_loaded', array( LogInstaller::class, 'maybeUpgrade' ) );
+		add_action( Cleanup::HOOK, array( Cleanup::class, 'run' ) );
 
 		SettingsPage::register();
+		LogPage::register();
 	}
 
 	/**
@@ -51,15 +57,17 @@ final class Plugin {
 		Settings::installDefaults();
 		Settings::maybeMigrate();
 		DatabaseLocator::ensureDirectory();
+		LogInstaller::install();
+		Cleanup::schedule();
 	}
 
 	/**
-	 * Clears runtime state on deactivation.
+	 * Clears runtime state on deactivation; the log table stays in place.
 	 *
 	 * @return void
 	 */
 	public static function deactivate(): void {
-		// Scheduled cleanup events are registered in task 09.
+		Cleanup::unschedule();
 	}
 
 	/**
