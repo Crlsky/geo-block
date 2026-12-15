@@ -1,6 +1,6 @@
 # Task 05 — Geolokalizacja MaxMind GeoLite2
 
-Status: todo · Budżet: ~22k tokenów · Zależności: 04
+Status: done · Budżet: ~22k tokenów · Zależności: 04
 
 ## Cel
 Z IP powstaje kod kraju (ISO2) albo `null` z konkretnym powodem. Baza jest walidowana,
@@ -62,3 +62,39 @@ a jej brak/starość nie może wywalić serwisu (D3, D4, D7).
 - Nie pobieraj bazy automatycznie (D7/Q14). Panel i CLI tylko raportują.
 - Czytnik trzymaj w `try/catch` na `\Throwable` — uszkodzona baza nie może wywalić strony.
 - Nie zapisuj w opcjach wyniku lookupu — brak trwałego cache (wydajność w HERMES.md).
+
+## Realizacja (notatki)
+
+- `Geo\DatabaseLocator`: `resolve()` bierze ścieżkę z `Settings::dbPath()` tylko gdy
+  przechodzi sprawdzenie tekstowe (`.mmdb`, brak `..`, prefiks uploads); inaczej wraca
+  do domyślnej `{uploads}/geo-block/GeoLite2-Country.mmdb`. `isAllowedPath()` dodatkowo
+  wymaga istniejącego pliku i porównuje `realpath()` z `realpath()` uploads — symlink
+  wyprowadzający poza uploads jest odrzucany. `ensureDirectory()` tworzy katalog,
+  `.htaccess` (osobne reguły Apache 2.4 `Require all denied` i 2.2 `Deny from all`
+  w `<IfModule>`) oraz `index.php`; jest wywoływane w `Plugin::activate()`.
+- `Geo\CountryResolverInterface`: `resolve(string $ip): ?string` oraz
+  `lastError(): ?string`. Poza pięcioma kodami z zadania resolver zwraca też
+  `invalid_ip` dla danych spoza `IpMatcher::normalize()`.
+- `Geo\MaxMindResolver`: walidacja IP → `ClientIp::isPrivate()` → `vendor_missing`
+  (gdy brak klasy `GeoIp2\Database\Reader`) → `db_missing` (brak ścieżki, pliku,
+  uprawnień lub ścieżka odrzucona przez locator) → `db_corrupt` (wyjątek konstruktora
+  lub lookupu) → `not_found` (brak kraju / `isoCode` null / adres spoza bazy).
+  Statyczny `Reader` jest otwierany raz na kanoniczną ścieżkę i zamykany przy zmianie
+  pliku; nieudane otwarcie jest pamiętane per ścieżka, żeby nie powtarzać go w żądaniu.
+  Wynik per IP jest memoizowany w instancji (limit 32 wpisy).
+- Filtr `geob_resolved_country( ?string $country, string $ip )` jest wołany na końcu
+  `resolve()`, także dla nieudanych lookupów i IP prywatnych — dzięki temu e2e działa
+  bez bazy (np. `geob_test_country`). Wynik filtra jest normalizowany do uppercase
+  ISO2; niepoprawny typ/śmieć jest ignorowany. Task 06/07 korzysta z resolvera, więc
+  filtr działa przed regułami.
+- `CountryList` i `DatabaseStatus` pochodzą z taska 03 i nie były zmieniane.
+- Testy: `DatabaseLocatorTest` (8 metod: domyślna ścieżka, konfigurowana, odrzucenie
+  poza uploads, brak uploads, `isAllowedPath` dla pliku/../ścieżek zewnętrznych,
+  symlink poza uploads, `ensureDirectory` z guardami) i `MaxMindResolverTest`
+  (9 metod: private/invalid/missing/corrupt, filtr i jego nadpisanie, memoizacja,
+  subprocess bez vendora, realna baza z `db/GeoLite2-Country.mmdb` — test pomijany,
+  gdy lokalny fixture jest nieobecny).
+- Weryfikacja: `php -l` czysty, `phpcs` 0 błędów / 0 ostrzeżeń, 83 testy zielone na
+  PHP 8.1 i 8.5. Realna baza: `8.8.8.8` → `US`; uszkodzony plik → `db_corrupt`;
+  brak pliku → `db_missing`; `192.168.1.1` → `private_ip`; brak vendora w osobnym
+  procesie → `vendor_missing` bez fatala; `/etc/passwd` i `uploads/../…` → `false`.

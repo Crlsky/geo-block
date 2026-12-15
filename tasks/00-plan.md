@@ -75,9 +75,9 @@ Suma ~264k tokenów pracy agenta; każde zadanie poniżej limitu 40k.
 - [x] 01 Fundament — zmergowany do `main` (PR #1)
 - [x] 02 Ustawienia — zmergowany do `main` (PR #2)
 - [x] 03 Panel ustawień — zmergowany do `main` (PR #3)
-- [x] 04 IP i CIDR — gotowe na branchu `task-04-ip-i-cidr` (phpcs + 66 testów);
+- [x] 04 IP i CIDR — zmergowany do `main` (PR #4)
+- [x] 05 GeoLite2 — gotowe na branchu `task-05-geolite2` (phpcs + 83 testów);
   czeka na review i merge
-- [ ] 05 GeoLite2
 - [ ] 06 Obszary i reguły
 - [ ] 07 Gatekeeper i bypass
 - [ ] 08 Odpowiedź i redirect
